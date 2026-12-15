@@ -55,6 +55,14 @@ services:
       # Bitcoin deposit processing (BlockCypher)
       - key: BLOCKCYPHER_TOKEN
         sync: false
+      - key: LIGHTNING_ADDRESS
+        sync: false
+      - key: BTC_RECEIVING_ADDRESS
+        sync: false
+      - key: LTC_RECEIVING_ADDRESS
+        sync: false
+      - key: DOGE_RECEIVING_ADDRESS
+        sync: false
       - key: BLOCKCYPHER_STATIC_ADDRESS
         sync: false
       - key: BLOCKCYPHER_HD_WALLET

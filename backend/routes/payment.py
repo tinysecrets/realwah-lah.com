@@ -136,7 +136,10 @@ def build_payment_router(db, get_current_user, get_admin_user) -> APIRouter:
             btc_address = ""
         return {
             "btc_address": btc_address,
-            "lightning_address": "",
+            "lightning_address": os.environ.get("LIGHTNING_ADDRESS", ""),
+        "btc_receiving_address": os.environ.get("BTC_RECEIVING_ADDRESS") or os.environ.get("BLOCKCYPHER_STATIC_ADDRESS", ""),
+        "ltc_receiving_address": os.environ.get("LTC_RECEIVING_ADDRESS") or os.environ.get("LITECOIN_STATIC_ADDRESS", ""),
+        "doge_receiving_address": os.environ.get("DOGE_RECEIVING_ADDRESS") or os.environ.get("DOGECOIN_STATIC_ADDRESS", ""),
             "payby": "bitcoin",
             "enabled": True,
         }
