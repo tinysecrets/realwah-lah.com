@@ -168,8 +168,8 @@ def build_payment_router(db, get_current_user, get_admin_user) -> APIRouter:
                 f"deposits. You receive {100 - rate * 100:.0f}% of every dollar as credits."
             ),
             "instructions": (
-                "Send payment via Cash App or Chime to the tag above with your "
-                "game username in the note. Credits land after operator review."
+                "Buy Bitcoin in Cash App or PayPal, then send the exact BTC amount to the deposit address shown at checkout. Never send to a $cashtag or PayPal handle. Your "
+                "credits land automatically after confirmation."
             ),
         }
 
