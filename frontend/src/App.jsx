@@ -9,7 +9,7 @@ import DepositCelebration from "./components/DepositCelebration";
 import Concierge from "./components/Concierge";
 import BtcDepositPanel from "./components/BtcDepositPanel";
 import LandingPage from "./LandingPage";
-import ErrorBoundary from "./components/ErrorBoundary";
+import ErrorBoundary from "./components/ErrorBoundary"; import { ShellNav, PromoCarousel } from "./components/SiteShell";
 
 // Lazy-loaded — admin-only or non-player routes never ship in the initial bundle.
 const MasterControlHub = lazy(() => import("./components/MasterControlHub"));
@@ -395,7 +395,7 @@ const Dashboard = () => {
   ];
 
   return (
-    <div className="dashboard">
+    <div className="dashboard"><ShellNav mode="members" activeTab={activeTab} onSelect={(t) => setActiveTab(t === "deposit" ? "games" : t)} />
       <CandyBackground />
       <FloatingCharacters />
       <div className="dashboard-mascot" aria-hidden="true">
@@ -533,7 +533,7 @@ const Dashboard = () => {
       </nav>
 
       {/* Content */}
-      <main className="dashboard-content">
+      <main className="dashboard-content">{activeTab === "games" && <PromoCarousel compact />}
         {activeTab === "games" && (
           <div>
             <GamesTab games={games} onSuccess={refreshUser} />
