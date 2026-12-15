@@ -197,18 +197,7 @@ const GAME_PLATFORMS = [
 ];
 
 const StatCounter = ({ end, label, prefix = '', suffix = '', decimals = 0 }) => {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    let start = 0;
-    const duration = 1800;
-    const step = end / (duration / 16);
-    const timer = setInterval(() => {
-      start += step;
-      if (start >= end) { setCount(end); clearInterval(timer); }
-      else setCount(start);
-    }, 16);
-    return () => clearInterval(timer);
-  }, [end]);
+  const count = end; // show the real value immediately; a count-up animation reads as a false low number while it runs
   const shown = decimals > 0
     ? count.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
     : Math.floor(count).toLocaleString();
@@ -468,7 +457,7 @@ const LandingPage = () => {
         <section className="lp-stats" id="stats" data-testid="stats-section">
           <StatCounter end={stats.players} label="Active Players" />
           <StatCounter end={stats.paid_out_usd} label="Paid Out to Players" prefix="$" decimals={2} />
-          <StatCounter end={stats.platforms} label="Game Platforms" />
+          <StatCounter end={7} label="Game Platforms" />
           <StatCounter end={stats.payouts_count} label="Payouts Completed" />
         </section>
       )}
@@ -584,7 +573,7 @@ const LandingPage = () => {
         </div>
         <div className="lp-trust-grid">
           {[
-            { Icon: Shield,  title: 'Legal & Compliant', desc: 'No-purchase entry (AMOE) keeps every state legal. Geoblock + KYC gates run on every redemption.' },
+            { Icon: Shield,  title: 'Legal & Compliant', desc: 'No-purchase entry (AMOE) is available where permitted; excluded states apply, so check the Official Rules. Identity verification is required before redemption.' },
             { Icon: Zap,     title: 'Instant Bonus',        desc: 'Payment confirmed, bonus delivered. No queues, no waiting-rooms.' },
             { Icon: Bitcoin, title: 'Bitcoin Payouts',        desc: 'Winnings out-the-door in BTC or Lightning — straight to your wallet.' },
             { Icon: Lock,    title: 'Secure Platform',        desc: 'JWT cookies, bcrypt hashes, brute-force lockout, encrypted secrets at rest.' },
