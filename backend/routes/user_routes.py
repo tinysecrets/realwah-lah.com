@@ -197,6 +197,23 @@ def get_user_routes(db):
         }
         
         result = await db.support_tickets.insert_one(ticket)
+    try:
+        from services.email_service import email_service
+
+        support_name = user.get("name") or user["email"].split("@")[0] or "Player"
+        email_service.send_support_ticket_ack(
+            user["email"], support_name, data.subject, str(result.inserted_id)
+        )
+        email_service.send_support_ticket_alert(
+            user["email"],
+            support_name,
+            data.subject,
+            data.message,
+            data.priority,
+            str(result.inserted_id),
+        )
+    except Exception:
+        logger.exception("Support ticket email failed for ticket %s", result.inserted_id)
         
         logger.info(f"Support ticket created: {user['email']} - {data.subject}")
         
