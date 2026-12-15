@@ -89,3 +89,16 @@ class AMOEClaimRecord(BaseModel):
     credits_granted: int
     claimed_at: str
     next_eligible_claim: str  # When user can claim again (24hrs later)
+
+
+class FreePlayClaim(BaseModel):
+    """One-time $10 / 1,000-credit free play (fields stored on users)."""
+
+    free_play_claim_id: Optional[str] = None
+    free_play_claimed_at: Optional[str] = None
+    free_play_amount_usd: float = 10.00
+    free_play_credits: int = 1000
+    free_play_playthrough_credits: int = 20000
+    free_play_redemption_cap_usd: float = 25.00
+    free_play_redeemed_usd: float = 0
+    free_play_cap_settled: bool = False
