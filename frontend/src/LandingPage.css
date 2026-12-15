@@ -1072,3 +1072,6 @@
 .lp-step-title,.lp-step-desc,.lp-feature-title,.lp-feature-desc,.lp-method-title,.lp-method-desc{background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important}
 .lp-step-num{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;background:linear-gradient(180deg,#f3d97b,#d4af37)!important;color:#1e0a23!important;border:1px solid #f3d97b!important;box-shadow:0 8px 20px rgba(212,175,55,.35)}
 .lp-deposit-steps-section{padding:56px 18px;max-width:1100px;margin:0 auto}
+
+.lp-step>:not(.lp-step-num),.lp-feature-card>:not([class*="icon"]),.lp-method-card>:not([class*="icon"]),.lp-game-tile>:not(.lp-game-icon-wrap){background:transparent!important;border:none!important;box-shadow:none!important}
+.lp [class*="step-num"],.lp [class*="how-num"]{background:linear-gradient(180deg,#f3d97b,#d4af37)!important;color:#1e0a23!important}
