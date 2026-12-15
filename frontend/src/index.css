@@ -128,3 +128,102 @@ h1{font-size:clamp(2rem,6vw,3.6rem)!important}h2{font-size:clamp(1.5rem,4vw,2.4r
 .lp-ornament,.lp-grain{display:none!important}
 
 .lp-stage-backdrop{display:none!important}
+
+/* Wah-Lah visual pass: big art tiles, rich Genie promo, clean deposit, phone fixes */
+:root{--wl-purple:#2a0a52;--wl-gold3:#ffd76a}
+html,body{background:radial-gradient(1100px 520px at 85% -80px,rgba(124,58,237,.42),transparent 60%),radial-gradient(800px 420px at -10% 22%,rgba(245,179,1,.14),transparent 55%),#150633!important;overflow-x:hidden}
+.lp-nav,.dashboard-header{flex-wrap:nowrap!important;gap:10px!important;align-items:center!important}
+.lp-logo,.lp-brand,.header-left,.header-title{min-width:0!important;flex:1 1 auto!important}
+.lp-logo-text,.lp-logo-sub,.lp-tagline,.header-title,.header-title *{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.lp-nav-actions,.header-right{flex:0 0 auto!important;display:flex!important;flex-wrap:nowrap!important;gap:8px!important;align-items:center!important}
+.lp-nav-signin,.lp-nav-cta,.balance-pill,.mobile-menu-btn{white-space:nowrap!important;flex:0 0 auto!important;border-radius:999px!important;line-height:1!important;padding:10px 16px!important;height:auto!important;min-height:40px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+.lp-nav-cta{background:linear-gradient(135deg,#ffe89a,#f5b301)!important;color:#2a1600!important;font-weight:900!important}
+.lp-nav-signin{border:1px solid rgba(255,215,106,.65)!important;color:#ffe89a!important;background:rgba(76,29,149,.55)!important}
+.wl-promo{background:linear-gradient(180deg,#1d0640,#2a0a52 55%,#1a0536)!important;padding:18px 14px 22px!important}
+.wl-promo-card{position:relative!important;overflow:hidden!important;border:1px solid rgba(255,215,106,.45)!important;border-radius:24px!important;background:radial-gradient(560px 300px at 88% 8%,rgba(255,215,106,.38),transparent 58%),radial-gradient(700px 380px at 8% 110%,rgba(217,70,239,.34),transparent 60%),linear-gradient(125deg,#3b0a6d 0%,#5b21b6 52%,#2a0a52 100%)!important;box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.22)!important;padding-bottom:58px!important}
+.wl-promo-card:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(255,232,154,.95) 1.6px,transparent 2.2px),radial-gradient(circle,rgba(255,255,255,.8) 1.2px,transparent 1.8px);background-size:92px 92px,137px 137px;background-position:12px 18px,58px 44px;opacity:.55}
+.wl-promo-copy{position:relative!important;z-index:2!important}
+.wl-promo-art{position:relative!important;z-index:1!important;align-self:stretch!important;min-height:260px!important;border-radius:190px 190px 22px 22px!important;overflow:hidden!important;background:radial-gradient(320px 240px at 50% 30%,rgba(255,240,190,.95),rgba(255,215,106,.42) 42%,rgba(124,58,237,.28) 72%,transparent 100%),linear-gradient(180deg,rgba(255,255,255,.20),rgba(76,29,149,.18))!important;border:1px solid rgba(255,215,106,.55)!important;box-shadow:inset 0 0 0 6px rgba(255,215,106,.12),0 18px 44px rgba(0,0,0,.35)!important}
+.wl-promo-art img{width:100%!important;height:100%!important;max-height:380px!important;object-fit:contain!important;object-position:center bottom!important;filter:saturate(1.14) contrast(1.04) drop-shadow(0 16px 22px rgba(23,6,50,.45))!important;-webkit-mask-image:linear-gradient(180deg,#000 88%,transparent 100%);mask-image:linear-gradient(180deg,#000 88%,transparent 100%)}
+.wl-promo-nav{left:18px!important;right:auto!important;bottom:14px!important;z-index:4!important}
+.wl-promo-arrow{background:rgba(23,6,50,.78)!important;border:1px solid rgba(255,215,106,.7)!important;color:#ffe89a!important}
+.wl-promo-cta{background:linear-gradient(135deg,#ffe89a,#f5b301)!important;color:#2a1600!important;font-weight:950!important;box-shadow:0 10px 26px rgba(245,179,1,.38)!important}
+.games-grid,.mk-games-grid,.lp-games-grid{gap:18px!important}
+.play-deposit-card,.mk-game,.lp-game-card{overflow:hidden!important;border-radius:22px!important;border:1px solid rgba(255,215,106,.38)!important;background:linear-gradient(180deg,#2e1065,#1b0636)!important;box-shadow:0 20px 44px rgba(0,0,0,.42)!important;padding:0 0 16px!important}
+.pd-cover,.mk-game-art,.lp-game-art{position:relative!important;aspect-ratio:4/3!important;min-height:190px!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;margin:0 0 14px!important;border-radius:0!important;background:radial-gradient(340px 200px at 50% 0%,rgba(255,255,255,.42),transparent 58%),linear-gradient(140deg,#7c3aed,#db2777 58%,#f59e0b)!important}
+.games-grid>*:nth-child(2) .pd-cover,.mk-games-grid>*:nth-child(2) .mk-game-art{background:radial-gradient(340px 200px at 50% 0%,rgba(255,255,255,.42),transparent 58%),linear-gradient(140deg,#0ea5e9,#2563eb 55%,#7c3aed)!important}
+.games-grid>*:nth-child(3) .pd-cover,.mk-games-grid>*:nth-child(3) .mk-game-art{background:radial-gradient(340px 200px at 50% 0%,rgba(255,255,255,.42),transparent 58%),linear-gradient(140deg,#f59e0b,#ef4444 58%,#7c2d12)!important}
+.games-grid>*:nth-child(4) .pd-cover,.mk-games-grid>*:nth-child(4) .mk-game-art{background:radial-gradient(340px 200px at 50% 0%,rgba(255,255,255,.42),transparent 58%),linear-gradient(140deg,#10b981,#0d9488 55%,#164e63)!important}
+.games-grid>*:nth-child(5) .pd-cover,.mk-games-grid>*:nth-child(5) .mk-game-art{background:radial-gradient(340px 200px at 50% 0%,rgba(255,255,255,.42),transparent 58%),linear-gradient(140deg,#a855f7,#ec4899 58%,#581c87)!important}
+.games-grid>*:nth-child(6) .pd-cover,.mk-games-grid>*:nth-child(6) .mk-game-art{background:radial-gradient(340px 200px at 50% 0%,rgba(255,255,255,.42),transparent 58%),linear-gradient(140deg,#eab308,#f97316 55%,#991b1b)!important}
+.games-grid>*:nth-child(7) .pd-cover,.mk-games-grid>*:nth-child(7) .mk-game-art{background:radial-gradient(340px 200px at 50% 0%,rgba(255,255,255,.42),transparent 58%),linear-gradient(140deg,#6366f1,#06b6d4 58%,#312e81)!important}
+.pd-cover:before,.mk-game-art:before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.75) 1.4px,transparent 2px);background-size:54px 54px;opacity:.35}
+.pd-cover:after{content:"PLAY";position:absolute;right:12px;bottom:12px;z-index:3;background:linear-gradient(135deg,#ffe89a,#f5b301);color:#2a1600;font-weight:950;font-size:13px;letter-spacing:.08em;padding:8px 16px;border-radius:999px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.pd-cover-fallback{display:none!important}
+.pd-cover-logo,.mk-game-art img,.lp-game-art img{position:relative!important;z-index:2!important;width:86%!important;max-width:340px!important;height:auto!important;max-height:82%!important;object-fit:contain!important;background:transparent!important;border:0!important;box-shadow:none!important;filter:drop-shadow(0 14px 18px rgba(0,0,0,.5)) saturate(1.12)!important}
+.pd-header,.mk-game-body,.lp-game-body{padding:0 16px!important}
+.pd-header .game-logo{display:none!important}
+.pd-header{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;text-align:left!important}
+.pd-title,.mk-game-name{font-size:1.28rem!important;font-weight:950!important;line-height:1.12!important;text-align:left!important;margin:0!important}
+.pd-status,.mk-game-status{flex:0 0 auto!important;white-space:nowrap!important;border-radius:999px!important;padding:5px 10px!important;background:rgba(16,185,129,.18)!important;border:1px solid rgba(52,211,153,.55)!important;color:#a7f3d0!important;font-size:.78rem!important;font-weight:850!important}
+.pd-amount-row,.pd-actions{margin:12px 16px 0!important}
+.pd-actions,.mk-game-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+.pd-btn,.mk-game-play,.mk-game-deposit{min-height:50px!important;border-radius:14px!important;font-weight:950!important;letter-spacing:.04em!important;white-space:nowrap!important}
+.pd-play,.mk-game-play{background:linear-gradient(135deg,#ffe89a,#f5b301)!important;color:#2a1600!important;border:0!important;box-shadow:0 10px 24px rgba(245,179,1,.34)!important}
+.pd-deposit,.mk-game-deposit{background:linear-gradient(135deg,#fff3c4,#d4af37)!important;color:#2a1600!important;border:1px solid #ffe89a!important}
+/* deposit picker/page: clean BTC Lightning LTC DOGE, Cash App/PayPal buy then send */
+.deposit-form,.payment-box,.crypto-box,.lp-deposit-card{background:linear-gradient(180deg,rgba(76,29,149,.42),rgba(27,6,54,.92))!important;border:1px solid rgba(255,215,106,.34)!important;border-radius:20px!important;box-shadow:0 18px 42px rgba(0,0,0,.36)!important;padding:20px!important}
+.payment-methods,.lp-deposit-methods{display:flex!important;flex-wrap:wrap!important;gap:10px!important}
+.method-btn,.lp-deposit-methods span{flex:1 1 30%!important;min-height:52px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;white-space:nowrap!important;border-radius:14px!important;border:1px solid rgba(255,255,255,.18)!important;background:rgba(255,255,255,.06)!important;color:#fff!important;font-weight:900!important;padding:10px 12px!important}
+.method-btn.active,.method-btn.selected,.method-btn[aria-pressed="true"]{border-color:#ffd76a!important;background:linear-gradient(135deg,rgba(255,215,106,.28),rgba(124,58,237,.38))!important;box-shadow:0 0 0 2px rgba(255,215,106,.25)!important}
+.lp-deposit-methods span:nth-child(n+2){order:2}
+.lp-deposit-methods:after{content:"Lightning";order:1;flex:1 1 30%;min-height:52px;display:inline-flex;align-items:center;justify-content:center;border-radius:14px;border:1px solid rgba(255,215,106,.55);background:rgba(255,215,106,.12);color:#ffe89a;font-weight:900;padding:10px 12px}
+.lp-deposit-note{border:1px dashed rgba(255,215,106,.5)!important;border-radius:14px!important;padding:12px 14px!important;background:rgba(255,215,106,.08)!important;line-height:1.5!important}
+.qr-code,.qr-code img{background:#fff!important;border-radius:16px!important;padding:10px!important;max-width:240px!important;height:auto!important}
+.wallet-address{word-break:break-all!important;font-family:ui-monospace,Menlo,monospace!important;font-size:.86rem!important;background:rgba(0,0,0,.34)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:12px!important;padding:12px!important}
+.copy-btn,.btn-pay,.deposit-btn{background:linear-gradient(135deg,#ffe89a,#f5b301)!important;color:#2a1600!important;font-weight:950!important;border:0!important;border-radius:14px!important;min-height:50px!important;white-space:nowrap!important}
+.deposit-tabs,.tab-nav{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:8px!important;scrollbar-width:none!important}
+.deposit-tab,.tab-btn{white-space:nowrap!important;flex:0 0 auto!important;border-radius:999px!important}
+/* steps/trust/stats: single borders, purple-gold, no muddy brown */
+.lp-step,.mk-step,.lp-how-card,.mk-section,.lp-section{background:linear-gradient(160deg,rgba(91,33,182,.34),rgba(27,6,54,.9))!important;border:1px solid rgba(255,215,106,.30)!important;outline:0!important;box-shadow:0 16px 38px rgba(0,0,0,.32)!important;border-radius:20px!important}
+.lp-step *,.mk-step *{border-color:rgba(255,215,106,.22)!important}
+.lp-step-img,.lp-how-genie,.lp-genie-img,.mk-genie,.mk-step img,.lp-step img{background:radial-gradient(260px 180px at 50% 34%,rgba(255,240,190,.92),rgba(255,215,106,.34) 48%,rgba(124,58,237,.30) 78%,transparent)!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:160px 160px 18px 18px!important;object-fit:contain!important;filter:saturate(1.12) contrast(1.04) drop-shadow(0 12px 18px rgba(0,0,0,.4))!important;-webkit-mask-image:linear-gradient(180deg,#000 90%,transparent 100%);mask-image:linear-gradient(180deg,#000 90%,transparent 100%)}
+.lp-trust-bar,.mk-trust,.trust-bar{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:8px!important}
+.lp-trust-bar span,.lp-trust-bar li,.mk-trust span{white-space:nowrap!important;flex:0 1 auto!important;border:1px solid rgba(255,215,106,.4)!important;background:rgba(76,29,149,.5)!important;border-radius:999px!important;padding:8px 13px!important;font-weight:850!important}
+.lp-stats-grid .lp-stat:first-child .lp-stat-number{font-size:0!important}
+.lp-stats-grid .lp-stat:first-child .lp-stat-number:after{content:"7";font-size:2.2rem;font-weight:950;color:#ffd76a}
+.lp-stat-number{color:#ffd76a!important;min-width:2ch!important}
+.mk-vblink{min-height:0!important;height:auto!important;margin:18px auto!important;padding:0!important;overflow:hidden!important;border-radius:20px!important;border:1px solid rgba(255,215,106,.34)!important;background:linear-gradient(140deg,#3b0a6d,#1b0636)!important}
+.mk-vblink:empty{display:none!important}
+.mk-vblink iframe,.mk-vblink video{width:100%!important;aspect-ratio:16/9!important;height:auto!important;display:block!important;border:0!important}
+/* footer: 21+ coins legal */
+.lp-footer,.dashboard-footer{background:linear-gradient(180deg,#1b0636,#12032a)!important;border-top:1px solid rgba(255,215,106,.38)!important;padding:34px 18px 110px!important}
+.lp-footer-bottom:after{content:"21+ only. Play with coins you can afford to lose. No purchase improves your odds. Terms, privacy and responsible-play rules apply.";display:block;margin-top:10px;color:#cdbcf5;font-size:.84rem;line-height:1.55;text-align:center}
+.dashboard-footer:after{content:"21+ only - play with coins you can afford to lose - Terms - Privacy - Responsible play";display:block;margin-top:12px;color:#cdbcf5;font-size:.84rem;text-align:center}
+.footer-links,.lp-footer-links{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:10px 18px!important}
+.footer-links a,.lp-footer-links a{white-space:nowrap!important;color:#ffe89a!important}
+/* phone: visible entry points, compact header, no hidden scroll menus */
+@media (max-width:820px){
+body{padding-bottom:132px!important}
+.lp-nav{padding:10px 12px!important}
+.lp-logo-sub,.lp-tagline{display:block!important;font-size:.68rem!important;max-width:34vw!important}
+.lp-nav-signin,.lp-nav-cta{padding:9px 13px!important;font-size:.9rem!important}
+.lp-nav-links{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:14px!important;scrollbar-width:none!important}
+.lp-mobile-cta{display:flex!important;position:fixed!important;left:12px!important;right:12px!important;bottom:12px!important;z-index:60!important;gap:10px!important;background:rgba(23,6,50,.92)!important;border:1px solid rgba(255,215,106,.5)!important;border-radius:18px!important;padding:10px!important;backdrop-filter:blur(10px)}
+.wl-shell{height:auto!important;min-height:0!important;padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important}
+.wl-shell-links{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important;overflow:visible!important}
+.wl-shell-link{justify-content:center!important;text-align:center!important;white-space:normal!important;line-height:1.15!important;font-size:.74rem!important;padding:9px 4px!important;border-radius:12px!important;background:rgba(255,255,255,.06)!important}
+.wl-shell-link.active{background:linear-gradient(135deg,#ffe89a,#f5b301)!important;color:#2a1600!important}
+.wl-promo{padding:12px 10px 18px!important}
+.wl-promo-card{grid-template-columns:1fr!important;padding:22px 18px 62px!important}
+.wl-promo-art{min-height:230px!important;max-height:300px!important}
+.wl-promo-nav{left:14px!important;bottom:12px!important}
+.games-grid,.mk-games-grid,.lp-games-grid{grid-template-columns:1fr!important}
+.pd-cover,.mk-game-art{min-height:210px!important}
+.method-btn,.lp-deposit-methods span,.lp-deposit-methods:after{flex:1 1 42%!important}
+.lp-trust-bar span,.lp-trust-bar li{flex:1 1 42%!important;text-align:center!important;justify-content:center!important}
+.lp-stats-grid{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:10px!important}
+.dashboard-header{padding:10px 12px!important}
+.balance-pill{padding:9px 12px!important;font-size:.9rem!important}
+}
+@media (max-width:420px){.lp-logo-sub,.lp-tagline{display:none!important}.lp-nav-signin,.lp-nav-cta{padding:9px 11px!important}.pd-actions{grid-template-columns:1fr 1fr!important}}
