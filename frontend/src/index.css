@@ -237,7 +237,7 @@ body{padding-bottom:132px!important}
    bare 1fr tracks (min-content floor) and fixed side padding. Tracks
    are now minmax(0,1fr), widths 100% + border-box, navs are grids.
    overflow-x:clip at the end is only a guard. */
-@media (max-width:640px){
+@media (max-width:820px){
   html,body,#root{width:100%;max-width:100%}
   body{padding-bottom:calc(138px + env(safe-area-inset-bottom))!important}
   *,*::before,*::after{box-sizing:border-box}
