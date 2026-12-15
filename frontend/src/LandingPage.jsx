@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import GAME_COVER_ART, { logoForName } from './components/GameCoverArt';
 import './LandingPage.css';
+import MakeoverSections from './components/MakeoverSections';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'https://api.wah-lah.com';
 const API = `${BACKEND_URL}/api`;
@@ -705,6 +706,7 @@ const LandingPage = () => {
         </div>
       </section>
 
+      <MakeoverSections />
       {/* ------------------ FOOTER ------------------ */}
       <footer className="lp-footer" data-testid="landing-footer">
         <div className="lp-footer-inner">
