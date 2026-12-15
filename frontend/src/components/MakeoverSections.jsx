@@ -54,7 +54,7 @@ export default function MakeoverSections({ onLogin }) {
           </button>
           {status && <p className="makeover-status" role="status">{status}</p>}
           <p className="makeover-terms">
-            Verified accounts only. $10 deposit required. 20,000-bonus
+            Verified accounts only. $10 deposit required. 20x
             playthrough applies. Free-play cashout capped at $25.
           </p>
         </div>
