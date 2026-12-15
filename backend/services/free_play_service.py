@@ -33,6 +33,7 @@ def _is_verified(user):
 
 
 async def _total_deposited_usd(db, user):
+    user = {**user, "id": str(user.get("_id") or user.get("id"))}
     total = float(user.get("total_deposited_usd") or user.get("total_deposits_usd") or 0)
     if total:
         return total
@@ -70,6 +71,7 @@ def _claim_payload(user, already_claimed):
 
 
 async def claim_free_play(db, user):
+    user = {**user, "id": str(user.get("_id") or user.get("id"))}
     if user.get("free_play_claimed_at") or user.get("free_play_claim_id"):
         return _claim_payload(user, already_claimed=True)
     if FREE_PLAY_REQUIRES_VERIFIED and not _is_verified(user):
@@ -86,7 +88,7 @@ async def claim_free_play(db, user):
     # concurrent or retried requests cannot double-grant.
     result = await db.users.update_one(
         {
-            "id": user["id"],
+            "_id": user.get("_id"),
             "$or": [
                 {"free_play_claimed_at": {"$exists": False}},
                 {"free_play_claimed_at": None},
@@ -110,7 +112,7 @@ async def claim_free_play(db, user):
         },
     )
     if result.modified_count == 0:
-        fresh = await db.users.find_one({"id": user["id"]}) or user
+        fresh = await db.users.find_one({"_id": user.get("_id")}) or user
         return _claim_payload(fresh, already_claimed=True)
     try:
         await db.transactions.insert_one({
@@ -126,7 +128,7 @@ async def claim_free_play(db, user):
         })
     except Exception:
         pass  # Grant already applied atomically; ledger is best-effort.
-    fresh = await db.users.find_one({"id": user["id"]}) or user
+    fresh = await db.users.find_one({"_id": user.get("_id")}) or user
     return _claim_payload(fresh, already_claimed=False)
 
 
