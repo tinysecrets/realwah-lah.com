@@ -191,6 +191,7 @@ def build_boss_router(db, get_admin_user):
         return items
 
     async def tool_approve_redemption(args):
+        doc = await db.redemption_requests.find_one({"id": args.get("redemption_id")})
         rid = args.get("redemption_id")
         if not rid:
             return {"error": "redemption_id required"}
@@ -200,6 +201,20 @@ def build_boss_router(db, get_admin_user):
         )
         if res.matched_count == 0:
             return {"error": f"No redemption with id {rid}"}
+        try:
+            from services.email_service import email_service
+
+            if doc and doc.get("user_email"):
+                user_email = doc["user_email"]
+                email_service.send_withdrawal_notification(
+                    user_email,
+                    user_email.split("@")[0] or "Player",
+                    float(doc.get("amount_usd") or round(float(doc.get("game_credits") or 0) / 100, 2)),
+                    "approved",
+                    doc.get("btc_address"),
+                )
+        except Exception:
+            logger.exception("Cashout approved email failed for redemption %s", rid)
         return {"ok": True, "id": rid, "status": "approved"}
 
     async def tool_acknowledge_alert(args):
