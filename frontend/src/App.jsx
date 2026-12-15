@@ -24,7 +24,6 @@ const ForgotPasswordPage = lazy(() => import("./pages/Extensions").then((m) => (
 const ResetPasswordPage = lazy(() => import("./pages/Extensions").then((m) => ({ default: m.ResetPasswordPage })));
 const SettingsPage = lazy(() => import("./pages/Extensions").then((m) => ({ default: m.SettingsPage })));
 const AdminExtensions = lazy(() => import("./pages/Extensions").then((m) => ({ default: m.AdminExtensions })));
-const CompetitionPromo = lazy(() => import("./components/CompetitionPromo"));
 const AdminCompetition = lazy(() => import("./components/AdminCompetition"));
 const LoadingFallback = () => <div style={{ minHeight: "40vh", display: "flex", alignItems: "center", justifyContent: "center", color: "#d4af37" }}>Loading…</div>;
 
@@ -435,7 +434,6 @@ const Dashboard = () => {
 
   const tabs = [
     { id: "games", label: "Play & Deposit", icon: <Gamepad2 size={20} /> },
-    { id: "promo", label: "Win $1M", icon: <Trophy size={20} /> },
     ...(flags.redeem_tab_visible ? [{ id: "redeem", label: "Redeem", icon: <RefreshCw size={20} /> }] : []),
     ...(flags.withdraw_tab_visible ? [{ id: "withdraw", label: "Withdraw", icon: <ArrowUpFromLine size={20} /> }] : []),
     { id: "transactions", label: "Ledger", icon: <History size={20} /> },
@@ -582,20 +580,6 @@ const Dashboard = () => {
       <main className="dashboard-content">
         {activeTab === "games" && (
           <div>
-            {/* Million Dollar Finale banner */}
-            <button
-              type="button"
-              className="comp-banner"
-              data-testid="comp-banner"
-              onClick={() => setActiveTab("promo")}
-            >
-              <Trophy size={22} />
-              <span className="comp-banner-text">
-                <strong>WIN $1,000,000</strong>
-                <span>1 entry per $1 spent · free daily entries, no purchase necessary</span>
-              </span>
-              <ChevronRight size={20} className="comp-banner-arrow" />
-            </button>
             {/* AMOE Daily Claim Banner */}
             <div className="amoe-banner">
               <div className="amoe-info">
@@ -641,11 +625,6 @@ const Dashboard = () => {
           </div>
         )}
         {activeTab === "redeem" && <RedeemTab games={games} />}
-        {activeTab === "promo" && (
-          <Suspense fallback={<LoadingFallback />}>
-            <CompetitionPromo user={user} refreshUser={refreshUser} />
-          </Suspense>
-        )}
         {activeTab === "withdraw" && <WithdrawTab games={games} user={user} onSuccess={refreshUser} />}
         {activeTab === "transactions" && <TransactionsTab />}
         {activeTab === "settings" && <SettingsTab user={user} onSuccess={refreshUser} />}
