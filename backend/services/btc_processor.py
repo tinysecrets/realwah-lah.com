@@ -31,6 +31,8 @@ BTC_STATIC_ADDRESS = os.getenv("BLOCKCYPHER_STATIC_ADDRESS", "")
 
 # Keyless public spot price source (fallback: BLOCKCYPHER_BASE chain endpoint).
 PRICE_URL = os.getenv("BTC_PRICE_URL", "https://api.coinbase.com/v2/prices/BTC-USD/spot")
+# Secondary spot price source (Kraken); _parse_price understands its shape.
+PRICE_URL_SECONDARY = os.getenv("BTC_PRICE_URL_SECONDARY", "https://api.kraken.com/0/public/Ticker?pair=XBTUSD")
 
 # Required network confirmations before a deposit is credited.
 MIN_CONFIRMATIONS = int(os.getenv("BTC_MIN_CONFIRMATIONS", "1"))
