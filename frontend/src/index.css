@@ -227,3 +227,65 @@ body{padding-bottom:132px!important}
 .balance-pill{padding:9px 12px!important;font-size:.9rem!important}
 }
 @media (max-width:420px){.lp-logo-sub,.lp-tagline{display:none!important}.lp-nav-signin,.lp-nav-cta{padding:9px 11px!important}.pd-actions{grid-template-columns:1fr 1fr!important}}
+
+/* Mobile fit: no sideways scrolling on phone (welcome + Members Floor).
+   Root causes fixed below, not just masked: header flex children had
+   min-width:auto + nowrap buttons + 32px nav padding (wider than a
+   320-390px phone); .lp-nav-links/.deposit-tabs were overflow-x:auto
+   nowrap rows; bottom nav was a 4-col grid inside a fixed-height shell
+   so rows spilled past the viewport; promo/hero/games/steps grids used
+   bare 1fr tracks (min-content floor) and fixed side padding. Tracks
+   are now minmax(0,1fr), widths 100% + border-box, navs are grids.
+   overflow-x:clip at the end is only a guard. */
+@media (max-width:640px){
+  html,body,#root{width:100%;max-width:100%}
+  body{padding-bottom:calc(138px + env(safe-area-inset-bottom))!important}
+  *,*::before,*::after{box-sizing:border-box}
+  img,video,iframe,canvas,svg{max-width:100%!important}
+  input,select,textarea{max-width:100%;font-size:16px}
+  /* Header: logo + Sign In + Sign Up on one line, inside the viewport */
+  .lp-nav,.dashboard-header{width:100%!important;max-width:100%!important;left:0!important;right:0!important;padding:10px 12px!important;gap:8px!important;flex-wrap:nowrap!important}
+  .lp-logo{flex:0 1 auto!important;min-width:0!important;gap:8px!important;font-size:19px!important;white-space:nowrap}
+  .lp-logo-mark{width:26px!important;height:26px!important;flex:0 0 auto}
+  .lp-logo-sub,.lp-tagline{display:none!important}
+  .lp-nav-links{display:flex!important;flex:0 1 auto!important;min-width:0!important;flex-wrap:nowrap!important;overflow:visible!important;gap:6px!important;margin-left:auto}
+  .lp-nav-link{display:none!important}
+  .lp-nav-signin,.lp-nav-cta{flex:0 0 auto!important;white-space:nowrap!important;padding:8px 12px!important;font-size:13px!important;line-height:1.2}
+  .balance-pill{flex:0 1 auto;min-width:0;white-space:nowrap;padding:8px 10px!important;font-size:13px!important}
+  /* Bottom nav: 9 items as a 5+4 grid, no horizontal scroll, shell
+     height grows with its rows instead of clipping them off-screen */
+  .wl-shell{left:8px!important;right:8px!important;width:auto!important;max-width:calc(100% - 16px)!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important}
+  .wl-shell-links{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;overflow:visible!important;width:100%!important;max-width:100%!important;padding:0!important}
+  .wl-shell-link{width:100%!important;min-width:0!important;max-width:100%!important;padding:6px 2px!important;gap:3px!important;font-size:10px!important;line-height:1.15;white-space:normal!important;text-align:center;justify-content:center!important}
+  .wl-shell-link svg,.wl-shell-link img{width:18px!important;height:18px!important;flex:0 0 auto}
+  .lp-mobile-cta{left:12px!important;right:12px!important;width:auto!important;max-width:calc(100% - 24px)!important;box-sizing:border-box}
+  /* Promo carousel / hero / games / steps: full width, shrinkable tracks */
+  .wl-promo,.lp-hero,.lp-section,.lp-games,.lp-how,.lp-steps,.mk-section,main,section{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}
+  .wl-promo{padding:12px 12px 18px!important}
+  .wl-promo-card{width:100%!important;max-width:100%!important;grid-template-columns:minmax(0,1fr)!important;padding:22px 18px 62px!important}
+  .wl-promo-copy,.wl-promo-art,.lp-hero-inner,.lp-game-card,.lp-step,.mk-step{min-width:0!important;max-width:100%!important}
+  .wl-promo-art{min-height:200px!important;max-height:280px!important}
+  .lp-hero{padding-left:16px!important;padding-right:16px!important}
+  .lp-hero-inner{width:100%!important;margin:0 auto!important}
+  .lp-hero h1,.lp-hero-title{font-size:clamp(2rem,11vw,3rem)!important;overflow-wrap:break-word}
+  .lp-hero-btns,.lp-hero-ctas{display:flex!important;flex-wrap:wrap!important;gap:10px!important;width:100%}
+  .lp-hero-btns>* ,.lp-hero-ctas>*{flex:1 1 140px;min-width:0;text-align:center}
+  .lp-games,.lp-how,.lp-section,.mk-section{padding-left:16px!important;padding-right:16px!important}
+  .games-grid,.mk-games-grid,.lp-games-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;width:100%!important;max-width:100%!important}
+  .lp-steps-grid,.lp-how-grid,.mk-steps,.steps-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;width:100%!important;max-width:100%!important}
+  .lp-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%!important}
+  .lp-trust-bar,.mk-trust,.trust-bar{width:100%!important;max-width:100%!important;flex-wrap:wrap!important}
+  .lp-trust-bar span,.lp-trust-bar li{flex:1 1 42%!important;min-width:0!important;white-space:normal!important}
+  /* Members Floor tabs/methods: wrap into a grid instead of a scroll row */
+  .deposit-tabs,.tab-nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;overflow:visible!important;width:100%!important;max-width:100%!important}
+  .deposit-tab,.tab-btn{white-space:normal!important;min-width:0!important;width:100%!important;text-align:center}
+  .lp-deposit-methods{width:100%!important;max-width:100%!important;flex-wrap:wrap!important}
+  .method-btn,.lp-deposit-methods span{flex:1 1 42%!important;min-width:0!important}
+  table{width:100%!important;max-width:100%!important;font-size:13px}
+  pre,code{white-space:pre-wrap;overflow-wrap:anywhere}
+  .lp-footer,.dashboard-footer{width:100%!important;max-width:100%!important;padding-left:16px!important;padding-right:16px!important}
+  .lp-footer-inner,.lp-footer-bottom{width:100%!important;max-width:100%!important;grid-template-columns:minmax(0,1fr)!important;flex-wrap:wrap!important}
+  /* Guard only: root causes above are fixed; clip (not hidden) keeps
+     sticky/fixed header and bottom nav working. */
+  html,body{overflow-x:clip!important}
+}
