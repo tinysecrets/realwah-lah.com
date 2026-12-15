@@ -1067,3 +1067,8 @@
 .lp-deposit-methods{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}.lp-deposit-methods span{border:1px solid rgba(212,175,55,.55);color:#f3d97b;background:rgba(212,175,55,.1);border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px}
 .lp-hero-mascot-main{max-width:min(80vw,430px)!important}
 .lp-final{background:radial-gradient(560px 300px at 50% 0%,rgba(212,175,55,.28),transparent 65%),linear-gradient(180deg,#31143d,#1e0a23)!important;border-top:1px solid rgba(212,175,55,.45)}
+
+/* Makeover fix: nested step/feature parts are not cards */
+.lp-step-title,.lp-step-desc,.lp-feature-title,.lp-feature-desc,.lp-method-title,.lp-method-desc{background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important}
+.lp-step-num{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;background:linear-gradient(180deg,#f3d97b,#d4af37)!important;color:#1e0a23!important;border:1px solid #f3d97b!important;box-shadow:0 8px 20px rgba(212,175,55,.35)}
+.lp-deposit-steps-section{padding:56px 18px;max-width:1100px;margin:0 auto}
