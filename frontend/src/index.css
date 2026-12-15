@@ -124,3 +124,5 @@ h1{font-size:clamp(2rem,6vw,3.6rem)!important}h2{font-size:clamp(1.5rem,4vw,2.4r
 .btn-primary,.cta-btn,.btn-gold,.primary-btn,button[type="submit"]{background:linear-gradient(135deg,var(--wl-gold-2),var(--wl-gold))!important;color:#241040!important;font-weight:850!important;border:0!important;border-radius:14px!important;min-height:48px}
 .game-card,.game-tile,.tile{border-radius:18px!important;background:var(--wl-panel)!important;border:1px solid rgba(243,210,122,.22)!important}
 .account-nav{background:rgba(255,255,255,.05);border:1px solid rgba(243,210,122,.25);border-radius:16px;padding:6px}
+
+.lp-ornament,.lp-grain{display:none!important}
