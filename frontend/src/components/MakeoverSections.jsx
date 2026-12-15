@@ -23,8 +23,8 @@ export default function MakeoverSections({ onLogin }) {
       if (res.ok) {
         setStatus(
           data.already_claimed
-            ? 'Your $10 free play was already claimed. Voila!'
-            : 'Voila! $10 free play (1,000 credits) is in your account.'
+            ? 'Your $10 free play was already claimed. wah-lah!'
+            : 'wah-lah! $10 free play (1,000 credits) is in your account.'
         );
       } else if (res.status === 401 && onLogin) {
         setStatus('Log in and verify your account to claim.');
@@ -43,7 +43,7 @@ export default function MakeoverSections({ onLogin }) {
     <div className="makeover">
       <section className="makeover-hero">
         <div className="makeover-hero-copy">
-          <p className="makeover-eyebrow">Voila! The Genie has a new glow</p>
+          <p className="makeover-eyebrow">wah-lah! The Genie has a new glow</p>
           <h2>$10 Free Play, conjured just for you</h2>
           <p>
             Same Justin Genie, new dark purple and gold stage. Verified players
