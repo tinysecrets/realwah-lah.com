@@ -254,7 +254,7 @@ body{padding-bottom:132px!important}
   .balance-pill{flex:0 1 auto;min-width:0;white-space:nowrap;padding:8px 10px!important;font-size:13px!important}
   /* Bottom nav: 9 items as a 5+4 grid, no horizontal scroll, shell
      height grows with its rows instead of clipping them off-screen */
-  .wl-shell{left:8px!important;right:8px!important;width:auto!important;max-width:calc(100% - 16px)!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important}
+  .wl-shell-nav{bottom:8px;border-radius:18px;border:1px solid rgba(168,85,247,.45);left:8px!important;right:8px!important;width:auto!important;max-width:calc(100% - 16px)!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important}
   .wl-shell-links{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;overflow:visible!important;width:100%!important;max-width:100%!important;padding:0!important}
   .wl-shell-link{width:100%!important;min-width:0!important;max-width:100%!important;padding:6px 2px!important;gap:3px!important;font-size:10px!important;line-height:1.15;white-space:normal!important;text-align:center;justify-content:center!important}
   .wl-shell-link svg,.wl-shell-link img{width:18px!important;height:18px!important;flex:0 0 auto}
