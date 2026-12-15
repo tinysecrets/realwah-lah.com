@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import GAME_COVER_ART, { logoForName } from './components/GameCoverArt';
 import './LandingPage.css';
-import MakeoverSections from './components/MakeoverSections';
+import MakeoverSections from './components/MakeoverSections';import { ShellNav, PromoCarousel } from './components/SiteShell';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'https://api.wah-lah.com';
 const API = `${BACKEND_URL}/api`;
@@ -332,13 +332,13 @@ const LandingPage = () => {
               <a href="#ovations" className="lp-nav-link" data-testid="nav-ovations">Winners</a>
             )}
             <Link to="/login" className="lp-nav-signin" data-testid="nav-signin">Sign In</Link>
-            <Link to="/register" className="lp-nav-cta" data-testid="nav-register">Play Free</Link>
+            <Link to="/register" className="lp-nav-cta" data-testid="nav-register">Sign Up</Link>
           </div>
         </div>
       </nav>
 
       {/* ------------------ HERO — "The Reveal" ------------------ */}
-      <section className="lp-hero" data-testid="hero-section">
+      <ShellNav mode="welcome" /><PromoCarousel /><section className="lp-hero" data-testid="hero-section">
         {/* atmospheric stage */}
         <div className="lp-stage-backdrop" aria-hidden />
         <div className="lp-stage-curtain lp-stage-curtain-left" aria-hidden>
@@ -389,11 +389,11 @@ const LandingPage = () => {
           <div className="lp-hero-left">
             <div className="lp-hero-badge" data-testid="hero-badge">
               <Gift size={14} />
-              <span>$10 Free Play bonus · No purchase necessary</span>
+              <span>$10 Free Play Bonus · Verified Players</span>
             </div>
             <h1 className="lp-hero-title">
               <span className="lp-kicker">Ladies &amp; gentlemen,</span>
-              Watch your favourite games<br/>
+              Watch your favorite games<br/>
               turn into <span className="lp-hero-gold">real Bitcoin.</span>
             </h1>
             <p className="lp-hero-desc">
