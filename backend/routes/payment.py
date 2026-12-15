@@ -368,6 +368,19 @@ def build_payment_router(db, get_current_user, get_admin_user) -> APIRouter:
             )
         except Exception as e:  # pragma: no cover — defensive only
             logger.warning("pool_pull dispatch skipped: %s", e)
+        try:
+            from services.email_service import email_service
+
+            if user_email:
+                email_service.send_withdrawal_notification(
+                    user_email,
+                    user.get("name") or user_email.split("@")[0] or "Player",
+                    round(payload.game_credits / 100, 2),
+                    "requested",
+                    payload.btc_address,
+                )
+        except Exception:
+            logger.exception("Cashout requested email failed for %s", user_email)
 
         return {
             "ok": True,
