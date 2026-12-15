@@ -83,13 +83,13 @@ def min_confirmations(coin: str) -> int:
         return cfg["default_min_confirmations"]
 
 
-def verify_webhook_signature(body: bytes, signature: Optional[str]) -> bool:
+def verify_webhook_signature(body: bytes, event_token: Optional[str] = None, sec_token: Optional[str] = None) -> bool:
     """Verify BlockCypher's HMAC-SHA256 signature (same as BTC)."""
     token = _token()
-    if not token or not signature:
+    if not token or not (event_token or sec_token):
         return False
     expected = hmac.new(token.encode(), body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, signature.strip().lower())
+    return any(hmac.compare_digest(expected, (t or "").strip().lower()) for t in (event_token, sec_token) if t)
 
 
 async def _ensure_hd_wallet(client: httpx.AsyncClient, cfg: dict, wallet: str) -> None:
