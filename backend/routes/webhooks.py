@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from bson import ObjectId
 from fastapi import APIRouter, HTTPException, Request
 
-from services import btc_processor
+from services import btc_processor, coin_processor
 from services.currency_service import CurrencyService
 
 logger = logging.getLogger(__name__)
@@ -21,75 +21,98 @@ def build_webhooks_router(db=None):
     router = APIRouter(prefix="/webhooks", tags=["webhooks"])
     currency_service = CurrencyService(db)
 
-    @router.post("/bitcoin")
-    async def bitcoin_webhook(request: Request):
-        """Handle BlockCypher on-chain notifications for deposit addresses.
+    async def _handle_coin_webhook(request: Request, coin: str):
+        """Handle BlockCypher notifications for BTC/LTC/DOGE deposits.
 
-        - Verifies the HMAC signature from BlockCypher.
-        - Matches the confirmed transaction to a pending BTC deposit by address.
-        - Credits Sugar Tokens + bonus Game Credits once confirmations are met.
+        - Verifies the HMAC signature from BlockCypher (same scheme and
+          token for every chain).
+        - Matches the transaction to a pending deposit by coin address.
+        - Credits Sugar Tokens + bonus Game Credits once the coin's
+          minimum confirmations are met; complete_btc_purchase is
+          idempotent, so duplicate deliveries never double-credit.
         """
         body = await request.body()
-
         # Header names differ between BlockCypher webhook delivery modes.
         event_token = request.headers.get("X-EventToken", "")
         sec_token = request.headers.get("X-EventToken-Secondary", "")
-
-        # Basic sanity: a fully unauthenticated webhook hit with no token and
-        # no usable payload is ignored rather than trusted.
-        if not event_token:
-            logger.warning("Bitcoin webhook received without event token; ignoring.")
-            return {"status": "ignored", "reason": "missing_signature"}
-
         if not btc_processor.verify_webhook_signature(body, event_token, sec_token):
-            logger.warning("Bitcoin webhook signature verification failed.")
+            logger.warning("Invalid %s webhook signature", coin)
             raise HTTPException(status_code=401, detail="Invalid signature")
-
         try:
-            data = await request.json()
+            payload = await request.json()
         except Exception:
-            data = {}
-
-        event_type = data.get("event") or "tx-confirmation"
-        address = data.get("address") or ""
-        tx_hash = data.get("hash") or ""
-        confirmations = int(data.get("confirmations") or 0)
-
-        if not address:
-            return {"status": "ignored", "reason": "no_address"}
-
-        # Skip non-final events (e.g. unconfirmed-tx) unless we already saw one.
-        if event_type not in ("tx-confirmation", "tx-confidence", "confirmed-tx"):
-            return {"status": "ignored", "type": event_type}
-
-        deposit = await db.btc_deposits.find_one({"btc_address": address})
+            raise HTTPException(status_code=400, detail="Invalid JSON")
+        if currency_service.db is None:
+            raise HTTPException(status_code=503, detail="Database unavailable")
+        outputs = payload.get("outputs") or []
+        addresses = []
+        for output in outputs:
+            addresses.extend(output.get("addresses") or [])
+        if not addresses:
+            return {"status": "ignored", "reason": "no_addresses"}
+        deposit = await currency_service.db.btc_deposits.find_one({
+            "$or": [
+                {"coin_address": {"$in": addresses}},
+                {"btc_address": {"$in": addresses}},
+            ],
+            "status": {"$in": ["pending", "confirming"]},
+        })
         if not deposit:
-            # A webhook for an address we don't track — safe to ignore.
-            return {"status": "ignored", "reason": "unknown_address"}
-
-        if deposit.get("status") == "completed":
-            # Idempotent: already credited. Return OK so BlockCypher stops retrying.
-            return {"status": "ok", "already_completed": True}
-
-        required = btc_processor.MIN_CONFIRMATIONS
-        await db.btc_deposits.update_one(
+            return {"status": "ignored", "reason": "no_pending_deposit"}
+        deposit_coin = (deposit.get("coin") or "bitcoin").lower()
+        if deposit_coin != coin:
+            return {"status": "ignored", "reason": "coin_mismatch"}
+        address = deposit.get("coin_address") or deposit.get("btc_address")
+        if coin == "bitcoin":
+            min_conf = btc_processor.BTC_MIN_CONFIRMATIONS
+            expected_atomic = int(deposit.get("btc_amount_satoshis") or 0)
+        else:
+            min_conf = coin_processor.min_confirmations(coin)
+            expected_atomic = int(
+                deposit.get("coin_amount_atomic")
+                or deposit.get("btc_amount_satoshis")
+                or 0
+            )
+        total_atomic = 0
+        for output in outputs:
+            if address in (output.get("addresses") or []):
+                total_atomic += int(output.get("value") or 0)
+        confirmations = int(payload.get("confirmations") or 0)
+        tx_hash = payload.get("hash") or payload.get("tx_hash")
+        await currency_service.db.btc_deposits.update_one(
             {"_id": deposit["_id"]},
-            {"$set": {"confirmations": confirmations, "tx_hash": tx_hash, "event_type": event_type}},
+            {"$set": {
+                "last_webhook_at": _now_iso(),
+                "last_tx_hash": tx_hash,
+                "last_confirmations": confirmations,
+                "last_amount_atomic": total_atomic,
+            }},
         )
-
-        if confirmations < required:
-            return {"status": "pending", "confirmations": confirmations, "required": required}
-
-        deposit_id = deposit.get("id")
-        ok, msg = await currency_service.complete_btc_purchase(
-            deposit_id=deposit_id,
-            tx_hash=tx_hash,
+        if expected_atomic and total_atomic < expected_atomic:
+            return {"status": "underpaid", "received_atomic": total_atomic, "expected_atomic": expected_atomic}
+        if confirmations < min_conf:
+            await currency_service.db.btc_deposits.update_one(
+                {"_id": deposit["_id"]},
+                {"$set": {"status": "confirming", "updated_at": _now_iso()}},
+            )
+            return {"status": "confirming", "confirmations": confirmations, "required": min_conf}
+        result = await currency_service.complete_btc_purchase(
+            deposit_id=str(deposit["_id"]),
+            tx_hash=tx_hash or "",
             confirmations=confirmations,
         )
-        if not ok:
-            logger.error("Failed to complete BTC purchase for deposit %s: %s", deposit_id, msg)
-            raise HTTPException(status_code=500, detail=msg)
+        return {"status": "completed", "coin": coin, "result": result}
 
-        return {"status": "ok", "deposit_id": deposit_id, "tx_hash": tx_hash}
+    @router.post("/bitcoin")
+    async def bitcoin_webhook(request: Request):
+        return await _handle_coin_webhook(request, "bitcoin")
+
+    @router.post("/litecoin")
+    async def litecoin_webhook(request: Request):
+        return await _handle_coin_webhook(request, "litecoin")
+
+    @router.post("/dogecoin")
+    async def dogecoin_webhook(request: Request):
+        return await _handle_coin_webhook(request, "dogecoin")
 
     return router
