@@ -279,7 +279,7 @@ const GoldDivider = () => (
 const FAQ_ITEMS = [
   {
     q: 'Will I actually get paid?',
-    a: 'Yes — and you don\u2019t have to take our word for it. The Standing Ovations feed on this page shows real completed payouts, latest first. Eligible winnings (gameplay wins plus winnings from free play, minimum $50 / $50) are paid in Bitcoin straight to your wallet or as gift cards. Redemptions of $500+ pass a manual review, then pay out. Every Bitcoin payout is an on-chain transaction you can verify yourself.',
+    a: 'Yes — and you don\u2019t have to take our word for it. The Standing Ovations feed on this page shows real completed payouts, latest first. Eligible winnings (gameplay wins plus winnings from free play, minimum $50) are paid in Bitcoin straight to your wallet or as gift cards. Redemptions of $500+ pass a manual review, then pay out. Every Bitcoin payout is an on-chain transaction you can verify yourself.',
   },
   {
     q: 'How does the bonus work?',
@@ -287,7 +287,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What is redeemable?',
-    a: 'WAH-LAH uses a dual-currency model. Balance you purchase are for play only and cannot be cashed out. Only bonus earned through our free daily AMOE (alternative method of entry) and bonus you win through gameplay are redeemable.',
+    a: 'Your paid balance is for play only and cannot be cashed out. Bonus winnings are redeemable after the 20x playthrough, up to a $25 max on free play, subject to verification and the rules. No purchase necessary — free entry (AMOE) is available.',
   },
   {
     q: 'Are there fees on deposits or payouts?',
@@ -576,7 +576,7 @@ const LandingPage = () => {
 
       <GoldDivider />
 
-      <section className="lp-section lp-deposit-steps-section"><div className="lp-section-head"><span className="lp-eyebrow">Deposit steps</span><h2>Buy it. Send it. <em>Play it.</em></h2><p>BTC, LTC and DOGE go straight to your Wah-Lah address. Cash App and PayPal are buy-and-send: buy the coin there first, then send it to us.</p></div><div className="lp-deposit-methods"><span>₿ BTC</span><span>Ł LTC</span><span>Ð DOGE</span><span>Cash App · buy &amp; send</span><span>PayPal · buy &amp; send</span></div><div className="lp-steps"><div className="lp-step"><span className="lp-step-num">1</span><h3 className="lp-step-title">Pick your coin</h3><p className="lp-step-desc">Choose BTC, LTC or DOGE in Deposit. No crypto yet? Buy it inside Cash App or PayPal.</p></div><div className="lp-step"><span className="lp-step-num">2</span><h3 className="lp-step-title">Send to the matching address</h3><p className="lp-step-desc">Copy the address for that exact coin — BTC to BTC, LTC to LTC, DOGE to DOGE — and send from your wallet, Cash App or PayPal.</p></div><div className="lp-step"><span className="lp-step-num">3</span><h3 className="lp-step-title">Bonus appear</h3><p className="lp-step-desc">Once the network confirms, your balance updates and the Seven Acts are yours. Fees are shown before you confirm.</p></div></div></section>{/* ------------------ TRUST ------------------ */}
+      <section className="lp-section lp-deposit-steps-section"><div className="lp-section-head"><span className="lp-eyebrow">Deposit steps</span><h2>Buy it. Send it. <em>Play it.</em></h2><p>BTC, LTC and DOGE go straight to your Wah-Lah address. Cash App and PayPal are buy-and-send: buy the coin there first, then send it to us.</p></div><div className="lp-deposit-methods"><span>₿ BTC</span><span>Ł LTC</span><span>Ð DOGE</span><span>Cash App · buy &amp; send</span><span>PayPal · buy &amp; send</span></div><div className="lp-steps"><div className="lp-step"><span className="lp-step-num">1</span><h3 className="lp-step-title">Pick your coin</h3><p className="lp-step-desc">Choose BTC, LTC or DOGE in Deposit. No crypto yet? Buy it inside Cash App or PayPal.</p></div><div className="lp-step"><span className="lp-step-num">2</span><h3 className="lp-step-title">Send to the matching address</h3><p className="lp-step-desc">Copy the address for that exact coin — BTC to BTC, LTC to LTC, DOGE to DOGE — and send from your wallet, Cash App or PayPal.</p></div><div className="lp-step"><span className="lp-step-num">3</span><h3 className="lp-step-title">Bonus appears</h3><p className="lp-step-desc">Once the network confirms, your balance updates and the Seven Acts are yours. Fees are shown before you confirm.</p></div></div></section>{/* ------------------ TRUST ------------------ */}
       <section className="lp-trust" data-testid="trust-section">
         <div className="lp-section-head">
           <span className="lp-section-tag">Why WAH-LAH?</span>
@@ -694,7 +694,7 @@ const LandingPage = () => {
         </div>
         <div className="lp-cta-inner">
           <h2>Ready for the reveal?</h2>
-          <p>Create your free account, claim $1 on the spot, and meet the Genie on stage.</p>
+          <p>Create your free account, get $10 Free Play, and meet the Genie on stage.</p>
           <Link to="/register" className="lp-btn-primary lp-btn-lg" data-testid="cta-register-btn">
             Get Started Free <ArrowRight size={22} />
           </Link>
