@@ -7357,3 +7357,30 @@ button[data-testid="login-submit"],
  .admin-dashboard .stat-value{font-size:1.08rem!important;overflow-wrap:anywhere}
  .admin-main table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 }
+
+/* wah-lah Members' Floor cleanup: labels, compact header, genie clearance */
+.dashboard-header{min-height:0!important;padding:10px 16px!important;gap:10px!important;align-items:center!important}
+.dashboard-header .logo,.dashboard-header .logo-img{max-height:44px!important;width:auto}
+.header-right{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;min-width:0}
+.balance-pill .bp-label{display:inline!important;font-size:.68rem!important;font-weight:700;letter-spacing:.02em;color:#e9defc;white-space:nowrap}
+.balance-pill{gap:6px!important;padding:6px 10px!important}
+.user-menu{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important}
+.user-menu .btn-icon{display:inline-flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px;width:auto!important;min-width:52px;min-height:48px;padding:6px 8px!important;border-radius:12px}
+.btn-icon-label{display:block;font-size:.64rem;line-height:1;font-weight:700;color:inherit;white-space:nowrap}
+.user-menu .btn-logout{margin:0!important;flex:0 0 auto!important}
+.dashboard-mascot{width:min(150px,22vw)!important;right:10px!important;bottom:92px!important;z-index:1!important;opacity:.32!important;pointer-events:none!important}
+.dashboard{padding-bottom:110px}
+.dashboard .tab-content,.dashboard footer{position:relative;z-index:2}
+.amount-input-box{display:flex!important;align-items:center;gap:4px;border:1px solid rgba(212,175,55,.55)!important;border-radius:12px!important;background:rgba(18,7,34,.85)!important;padding:0 12px!important;box-shadow:none!important;outline:none!important}
+.amount-input-box:focus-within{border-color:#f3d27a!important;box-shadow:0 0 0 2px rgba(243,210,122,.25)!important}
+.amount-input-box input,.amount-input-box .deposit-amount{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:12px 2px!important}
+@media (max-width:720px){
+ .dashboard-header{padding:8px 10px!important}
+ .dashboard-header .logo,.dashboard-header .logo-img{max-height:34px!important}
+ .header-right{justify-content:flex-start!important;width:100%}
+ .balance-pill{flex:1 1 100%;justify-content:center;flex-wrap:wrap}
+ .user-menu{flex:1 1 100%;justify-content:flex-start!important}
+ .user-menu .btn-icon{min-width:48px;min-height:46px;padding:5px 6px!important}
+ .dashboard-mascot{display:none!important}
+ .dashboard{padding-bottom:28px}
+}

@@ -477,12 +477,12 @@ const Dashboard = () => {
           >
             <span className="bp-seg bp-tokens">
               <span className="bp-amount">{user?.sugar_tokens?.toLocaleString() || "0"}</span>
-              <span className="bp-label">Tokens</span>
+              <span className="bp-label">Sugar Tokens</span>
             </span>
             <span className="bp-divider" />
             <span className="bp-seg bp-credits">
               <span className="bp-amount">{user?.game_credits?.toLocaleString() || "0"}</span>
-              <span className="bp-label">Credits</span>
+              <span className="bp-label">Game Credits</span>
             </span>
             <span className="bp-info" aria-hidden="true">ⓘ</span>
           </button>
@@ -491,33 +491,40 @@ const Dashboard = () => {
             <span className="user-name">{user?.name}</span>
             {user?.vip_tier && (
               <span data-testid="vip-badge" title={`VIP ${user.vip_tier}`} style={{ padding: "2px 8px", borderRadius: 999, background: "rgba(255,180,60,0.15)", border: "1px solid rgba(255,180,60,0.5)", fontSize: 11, color: "#ffb44c", marginLeft: 6 }}>
-                <Sparkles size={10} style={{ verticalAlign: "middle" }} /> {user.vip_tier}
+                <Sparkles size={10} style={{ verticalAlign: "middle" }} /> VIP {user.vip_tier}
               </span>
             )}
             <button data-testid="nav-settings-btn" className="btn-icon" onClick={() => navigate("/settings")} title="Settings">
               <Settings size={20} />
+              <span className="btn-icon-label">Settings</span>
             </button>
             {user?.role === "admin" && (
               <>
                 <button data-testid="nav-boss-mode-btn" className="btn-icon boss-mode-nav" onClick={() => navigate("/boss")} title="GENIE — personal command center">
                   <Wand2 size={20} />
+                  <span className="btn-icon-label">GENIE</span>
                 </button>
                 <button data-testid="nav-nerve-center-btn" className="btn-icon" onClick={() => navigate("/admin/nerve-center")} title="Nerve Center" style={{ color: "#3aff9c" }}>
                   <Activity size={20} />
+                  <span className="btn-icon-label">Nerve</span>
                 </button>
                 <button className="btn-icon" onClick={() => navigate("/admin")} title="Admin">
                   <Shield size={20} />
+                  <span className="btn-icon-label">Admin</span>
                 </button>
                 <button data-testid="nav-admin-ext-btn" className="btn-icon" onClick={() => navigate("/admin/extensions")} title="Admin Extensions">
                   <BarChart3 size={20} />
+                  <span className="btn-icon-label">Extensions</span>
                 </button>
                 <button data-testid="nav-distributors-btn" className="btn-icon" onClick={() => navigate("/admin/distributors")} title="Distributor Pool — your game accounts" style={{ color: "#e8b854" }}>
                   <Server size={20} />
+                  <span className="btn-icon-label">Distributors</span>
                 </button>
               </>
             )}
             <button className="btn-icon btn-logout" onClick={logout} title="Logout">
               <LogOut size={20} />
+              <span className="btn-icon-label">Logout</span>
             </button>
           </div>
           
