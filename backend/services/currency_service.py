@@ -520,6 +520,19 @@ class CurrencyService:
             )
 
             logger.info(f"✅ BTC deposit completed: {user_email} ${amount_usd} tx={tx_hash}")
+            try:
+                from services.email_service import email_service
+
+                if user_email:
+                    email_service.send_deposit_confirmation(
+                        user_email,
+                        user_email.split("@")[0] or "Player",
+                        amount_usd,
+                        float(bonus_credits),
+                        deposit.get("platform") or "WAH-LAH",
+                    )
+            except Exception:
+                logger.exception("Deposit confirmation email failed for %s", user_email)
 
             # Dispatch the funded Game Credits to the chosen game platform via the
             # distributor proxy pool. Runs in the background so the webhook returns
