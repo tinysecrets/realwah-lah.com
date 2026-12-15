@@ -1049,3 +1049,21 @@
 .lp footer,.lp [class*="footer"]{background:#15061a!important;border-top:1px solid rgba(212,175,55,.35);color:rgba(255,240,210,.75)}
 .lp footer a{color:rgba(255,240,210,.8)}.lp footer a:hover{color:#f3d97b}
 @media(max-width:640px){.lp-hero{padding-left:18px;padding-right:18px;text-align:center}.lp-hero h1{font-size:clamp(34px,10vw,48px);line-height:1.05}.lp section{padding-left:18px;padding-right:18px}.lp h2{font-size:clamp(28px,8vw,40px)}}
+
+/* Makeover v2 refinement — actual component classes */
+.lp{--ink-soft:#f3e5c3;--gold-deep:#a8842a;--teal-deep:#7a5a12;--magenta-deep:#8a6d1f;--orange-bright:#f3d97b;--highlight:#f3d97b;--velvet:#3a1747;--velvet-deep:#1e0a23;--stage-amber:212,175,55}
+.lp-games-grid{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:14px!important}
+@media(min-width:760px){.lp-games-grid{grid-template-columns:repeat(3,1fr)!important}}
+@media(min-width:1080px){.lp-games-grid{grid-template-columns:repeat(4,1fr)!important}}
+.lp-game-tile{background:linear-gradient(165deg,#3a1747,#270e30 58%,#1e0a23)!important;border:1px solid rgba(212,175,55,.6)!important;border-radius:20px!important;box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(243,217,123,.4)!important;color:#fff7e6!important;padding:16px 12px!important}
+.lp-game-tile:hover{transform:translateY(-4px);border-color:#d4af37!important;box-shadow:0 20px 44px rgba(0,0,0,.55),0 0 34px rgba(212,175,55,.25)!important}
+.lp-game-icon-wrap{background:radial-gradient(circle at 50% 35%,rgba(212,175,55,.35),rgba(30,10,35,.9))!important;border:1px solid rgba(212,175,55,.45);border-radius:16px}
+.lp-game-name{color:#f3d97b!important}.lp-game-act{color:#d4af37!important;letter-spacing:.14em}
+.lp-stats,.lp-stat-strip{background:rgba(49,20,61,.65)!important;border:1px solid rgba(212,175,55,.35)!important;border-radius:18px}
+.lp-steps,.lp-methods-grid,.lp-features-grid{display:grid;gap:14px}
+@media(min-width:760px){.lp-steps,.lp-methods-grid{grid-template-columns:repeat(3,1fr)}}
+.lp-step,.lp-method-card,.lp-feature-card{background:linear-gradient(165deg,#3a1747,#1e0a23)!important;border:1px solid rgba(212,175,55,.45)!important;border-radius:20px!important;padding:20px 16px!important;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.lp-step-num{background:linear-gradient(180deg,#f3d97b,#d4af37)!important;color:#1e0a23!important;font-weight:900;border-radius:999px}
+.lp-deposit-methods{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}.lp-deposit-methods span{border:1px solid rgba(212,175,55,.55);color:#f3d97b;background:rgba(212,175,55,.1);border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px}
+.lp-hero-mascot-main{max-width:min(80vw,430px)!important}
+.lp-final{background:radial-gradient(560px 300px at 50% 0%,rgba(212,175,55,.28),transparent 65%),linear-gradient(180deg,#31143d,#1e0a23)!important;border-top:1px solid rgba(212,175,55,.45)}
