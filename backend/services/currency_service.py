@@ -356,7 +356,7 @@ class CurrencyService:
             "coin": coin,
             "coin_symbol": coin_symbol,
             "coin_address": coin_address or btc_address,
-            "coin_amount_atomic": coin_amount_atomic if coin_amount_atomic is not None else btc_amount_satoshis,
+            "coin_amount_atomic": coin_amount_atomic if coin_amount_atomic is not None else btc_satoshis,
             "coin_usd_rate": coin_usd_rate if coin_usd_rate is not None else btc_usd_rate,
             "checkout_method": checkout_method or coin,
                 "payment_reference": payment_reference,
