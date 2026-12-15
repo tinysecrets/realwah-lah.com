@@ -75,7 +75,8 @@ def get_user_routes(db):
         
         game_credits = user.get("game_credits", user.get("credits", 0.0))
         playthrough_bal = user.get("playthrough_balance", 0.0)
-        redeemable = max(0.0, game_credits - playthrough_bal)
+        from services.free_play_service import redemption_gate
+        redeemable = redemption_gate(user)["redeemable_usd"]
 
         return {
             "email": user["email"],
