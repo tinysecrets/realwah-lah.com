@@ -1020,3 +1020,32 @@
   .lp-ovations { padding: 70px 20px; }
   .lp-ovations-grid { grid-template-columns: 1fr; }
 }
+
+/* FULL MAKEOVER v2 dark purple #1e0a23 + gold #d4af37 mobile-first premium game-hub: nav hero Genie games deposit FAQ footer */
+.lp{--bg:#1e0a23;--bg-soft:#270e30;--bg-elev:#31143d;--gold:#d4af37;--gold-light:#f3d97b;--gold-dark:#a8842a;--teal:#d4af37;--magenta:#d4af37;--orange:#f3d97b;--ink:#fff7e6;--ink-muted:rgba(255,240,210,.72);--ink-faint:rgba(255,240,210,.48);background:radial-gradient(900px 520px at 50% -80px,rgba(212,175,55,.20),transparent 60%),radial-gradient(700px 500px at 100% 30%,rgba(122,44,140,.35),transparent 60%),#1e0a23;color:#fff7e6;overflow-x:hidden}
+.lp-nav{background:rgba(30,10,35,.9)!important;backdrop-filter:blur(14px);border-bottom:1px solid rgba(212,175,55,.35)}
+.lp-nav a{color:#fff7e6}.lp-nav a:hover{color:#f3d97b}
+.lp [class*="nav-cta"],.lp [class*="btn-primary"],.lp [class*="cta-btn"]{background:linear-gradient(180deg,#f3d97b,#d4af37 55%,#a8842a)!important;color:#1e0a23!important;border:1px solid #f3d97b!important;border-radius:999px!important;font-weight:800;box-shadow:0 8px 24px rgba(212,175,55,.35)}
+.lp [class*="btn-secondary"],.lp [class*="btn-ghost"]{background:rgba(212,175,55,.08)!important;color:#f3d97b!important;border:1px solid rgba(212,175,55,.55)!important;border-radius:999px!important}
+.lp-hero{background:radial-gradient(640px 420px at 50% 18%,rgba(212,175,55,.28),transparent 62%),linear-gradient(180deg,#2c1038,#1e0a23 78%)!important;border-bottom:1px solid rgba(212,175,55,.3)}
+.lp-hero h1{color:#fff7e6}.lp-hero h1 em,.lp-hero h1 span{color:#d4af37}.lp-hero p{color:rgba(255,240,210,.85)}
+.lp-hero-mascot,.lp-hero img[src*="mascot"],.lp-hero img[src*="genie"]{filter:drop-shadow(0 24px 44px rgba(0,0,0,.55)) drop-shadow(0 0 42px rgba(212,175,55,.35));max-width:min(78vw,420px);height:auto}
+.lp [class*="hero-badge"],.lp [class*="eyebrow"],.lp [class*="kicker"],.lp [class*="section-badge"]{background:rgba(212,175,55,.14)!important;color:#f3d97b!important;border:1px solid rgba(212,175,55,.5)!important;border-radius:999px;letter-spacing:.12em;text-transform:uppercase}
+.lp h2{color:#fff7e6}.lp h2 em,.lp h2 span{color:#d4af37}
+.lp [class*="stat"] strong,.lp [class*="stat-number"],.lp [class*="stat-value"]{color:#d4af37!important}
+#games [class*="grid"],.lp [class*="games-grid"],.lp [class*="acts-grid"]{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:14px!important}
+@media(min-width:760px){#games [class*="grid"],.lp [class*="games-grid"]{grid-template-columns:repeat(3,1fr)!important;gap:20px!important}}
+@media(min-width:1080px){#games [class*="grid"],.lp [class*="games-grid"]{grid-template-columns:repeat(4,1fr)!important}}
+.lp [class*="game-card"],.lp [class*="act-card"],#games article{background:linear-gradient(165deg,#3a1747,#270e30 58%,#1e0a23)!important;border:1px solid rgba(212,175,55,.55)!important;border-radius:20px!important;box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(243,217,123,.35);padding:18px 14px!important;text-align:center;transition:transform .18s ease,box-shadow .18s ease}
+.lp [class*="game-card"]:hover,.lp [class*="act-card"]:hover{transform:translateY(-4px);border-color:#d4af37!important;box-shadow:0 20px 44px rgba(0,0,0,.55),0 0 34px rgba(212,175,55,.22)}
+.lp [class*="game"] h3,.lp [class*="act"] h3{color:#f3d97b!important}
+.lp [class*="tag"]{background:rgba(212,175,55,.14)!important;color:#f3d97b!important;border:1px solid rgba(212,175,55,.4)!important;border-radius:999px}
+.lp [class*="card"],.lp [class*="step"],.lp [class*="feature"],.lp [class*="method"]{background:linear-gradient(165deg,rgba(58,23,71,.92),rgba(30,10,35,.96))!important;border:1px solid rgba(212,175,55,.38)!important;border-radius:20px!important;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.lp [class*="step-number"],.lp [class*="how-number"]{background:linear-gradient(180deg,#f3d97b,#d4af37)!important;color:#1e0a23!important;border-radius:999px;font-weight:900}
+.lp [class*="icon"]{color:#d4af37}.lp [class*="deposit"] strong{color:#f3d97b}
+.lp [class*="faq-item"],.lp details{background:rgba(49,20,61,.75)!important;border:1px solid rgba(212,175,55,.35)!important;border-radius:16px!important}
+.lp [class*="faq"] button,.lp summary{color:#fff7e6!important}.lp [class*="faq-answer"],.lp details p{color:rgba(255,240,210,.8)!important}
+.lp [class*="cta-section"],.lp [class*="final-cta"]{background:radial-gradient(560px 300px at 50% 0%,rgba(212,175,55,.26),transparent 65%),linear-gradient(180deg,#31143d,#1e0a23)!important;border-top:1px solid rgba(212,175,55,.4)}
+.lp footer,.lp [class*="footer"]{background:#15061a!important;border-top:1px solid rgba(212,175,55,.35);color:rgba(255,240,210,.75)}
+.lp footer a{color:rgba(255,240,210,.8)}.lp footer a:hover{color:#f3d97b}
+@media(max-width:640px){.lp-hero{padding-left:18px;padding-right:18px;text-align:center}.lp-hero h1{font-size:clamp(34px,10vw,48px);line-height:1.05}.lp section{padding-left:18px;padding-right:18px}.lp h2{font-size:clamp(28px,8vw,40px)}}
