@@ -29,7 +29,7 @@ Add every `sync: false` var from `render.yaml`. Minimum set:
 | `MONGO_URL` | `mongodb+srv://wahlah_app:REPLACE_WITH_PASSWORD@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0` |
 | `MONGODB_URI` | (same Atlas URL) |
 | `JWT_SECRET` | long random string |
-| `RESEND_API_KEY` | `re_REPLACE_WITH_RESEND_API_KEY` |
+| `RESEND_API_KEY` | `` |
 | `ALERT_EMAILS` | `REDACTED_EMAIL` (alerts for watchdog / reconciler / pool resync) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | admin login |
 
