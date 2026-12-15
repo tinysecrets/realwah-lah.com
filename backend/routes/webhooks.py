@@ -65,12 +65,12 @@ def build_webhooks_router(db=None):
         address = deposit.get("coin_address") or deposit.get("btc_address")
         if coin == "bitcoin":
             min_conf = btc_processor.MIN_CONFIRMATIONS
-            expected_atomic = int(deposit.get("btc_amount_satoshis") or 0)
+            expected_atomic = int(deposit.get("btc_satoshis") or 0)
         else:
             min_conf = coin_processor.min_confirmations(coin)
             expected_atomic = int(
                 deposit.get("coin_amount_atomic")
-                or deposit.get("btc_amount_satoshis")
+                or deposit.get("btc_satoshis")
                 or 0
             )
         total_atomic = 0
@@ -93,11 +93,11 @@ def build_webhooks_router(db=None):
         if confirmations < min_conf:
             await currency_service.db.btc_deposits.update_one(
                 {"_id": deposit["_id"]},
-                {"$set": {"status": "confirming", "updated_at": _now_iso()}},
+                {"$set": {"updated_at": _now_iso()}},
             )
             return {"status": "confirming", "confirmations": confirmations, "required": min_conf}
         result = await currency_service.complete_btc_purchase(
-            deposit_id=str(deposit["_id"]),
+            deposit_id=deposit.get("id") or str(deposit["_id"]),
             tx_hash=tx_hash or "",
             confirmations=confirmations,
         )
