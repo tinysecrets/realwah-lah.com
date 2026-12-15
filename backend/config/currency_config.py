@@ -57,3 +57,12 @@ def platform_amount_to_credits(platform_amount: float) -> int:
 def requires_kyc(amount_usd: float) -> bool:
     """Check if redemption requires KYC review"""
     return amount_usd >= KYC_THRESHOLD_USD
+
+# Free Play Configuration (one-time, verified-only)
+FREE_PLAY_AMOUNT_USD = 10.00
+FREE_PLAY_CREDITS = 1000
+FREE_PLAY_PLAYTHROUGH_CREDITS = 20000
+FREE_PLAY_REDEMPTION_CAP_USD = 25.00
+FREE_PLAY_REDEMPTION_CAP_CREDITS = 2500
+FREE_PLAY_MIN_DEPOSIT_USD = 10.00
+FREE_PLAY_REQUIRES_VERIFIED = True
