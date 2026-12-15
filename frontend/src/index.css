@@ -126,3 +126,5 @@ h1{font-size:clamp(2rem,6vw,3.6rem)!important}h2{font-size:clamp(1.5rem,4vw,2.4r
 .account-nav{background:rgba(255,255,255,.05);border:1px solid rgba(243,210,122,.25);border-radius:16px;padding:6px}
 
 .lp-ornament,.lp-grain{display:none!important}
+
+.lp-stage-backdrop{display:none!important}
