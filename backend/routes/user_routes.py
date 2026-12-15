@@ -267,11 +267,11 @@ def get_user_routes(db):
         }
 
 @router.post("/claim-free-play")
-    @router.post("/free-play/claim")
-    async def claim_free_play_route(request: Request):
-        user = await get_current_user(request, db)
-        from services.free_play_service import claim_free_play
-        return await claim_free_play(db, user)
+@router.post("/free-play/claim")
+async def claim_free_play_route(request: Request):
+    user = await get_current_user(request, db)
+    from services.free_play_service import claim_free_play
+    return await claim_free_play(db, user)
 
     return router
 
