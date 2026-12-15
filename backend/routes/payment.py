@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 import os
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from typing import Optional
 
 from bson import ObjectId
@@ -26,7 +27,7 @@ from config.currency_config import (
     MAX_PURCHASE_USD_PER_HOUR,
 )
 from models.payment_models import CheckoutCreateRequest, GamePayload, RedemptionRequestPayload
-from services import btc_processor
+from services import btc_processor, coin_processor
 from services import deposit_reconciler
 from services.currency_service import CurrencyService
 
@@ -157,10 +158,10 @@ def build_payment_router(db, get_current_user, get_admin_user) -> APIRouter:
             rates = await revenue_engine.get_rates(db)
         except Exception:
             rates = {"cashtag": 0.12}
-        rate = float(rates.get("cashtag", 0.12) or 0)
+        rate = 0.0  # buy-and-send BTC: no cashtag fee
         return {
-            "tag": tag,
-            "enabled": bool(tag),
+            "tag": "",
+            "enabled": True,
             "fee_rate": rate,
             "fee_disclosure": (
                 f"A {rate * 100:.0f}% convenience fee applies to Cash App / Chime "
@@ -182,10 +183,15 @@ def build_payment_router(db, get_current_user, get_admin_user) -> APIRouter:
         user_email = user.get("email", "")
 
         method = (payload.payment_method or "bitcoin").lower()
-        if method != "bitcoin":
+        aliases = {"btc": "bitcoin", "ltc": "litecoin", "doge": "dogecoin", "cash_app": "cashapp", "cash-app": "cashapp"}
+        method = aliases.get(method, method)
+        # Cash App / PayPal are buy-and-send: buy BTC in that app and
+        # send it to the deposit address. No operator tag is exposed.
+        coin = {"bitcoin": "bitcoin", "litecoin": "litecoin", "dogecoin": "dogecoin", "cashapp": "bitcoin", "paypal": "bitcoin"}.get(method)
+        if coin is None:
             raise HTTPException(
                 status_code=400,
-                detail="Only Bitcoin (BTC) deposits are currently supported.",
+                detail="Supported payment methods: bitcoin, litecoin, dogecoin, cashapp, paypal.",
             )
 
         amount = payload.amount_usd
@@ -221,19 +227,21 @@ def build_payment_router(db, get_current_user, get_admin_user) -> APIRouter:
                 detail=f"You've reached the hourly deposit limit (${MAX_PURCHASE_USD_PER_HOUR:,.2f}).",
             )
 
-        if not btc_processor._has_credentials():
+        if coin == "bitcoin" and not btc_processor._has_credentials():
             raise HTTPException(
                 status_code=503,
                 detail="Bitcoin deposits are temporarily unavailable. Please contact support.",
             )
 
         try:
-            btc_usd_rate = await btc_processor.get_btc_usd_rate()
-            btc_address = await btc_processor.derive_deposit_address()
+            coin_symbol = {"bitcoin": "BTC", "litecoin": "LTC", "dogecoin": "DOGE"}[coin]
+            btc_usd_rate = await (btc_processor.get_btc_usd_rate() if coin == "bitcoin" else coin_processor.get_coin_usd_rate(coin))
+            btc_address = await (btc_processor.derive_deposit_address() if coin == "bitcoin" else coin_processor.create_payment_address(coin, user_id))
         except Exception as exc:
             raise HTTPException(status_code=502, detail="Could not reach the Bitcoin network provider.") from exc
 
-        btc_satoshis = btc_processor.usd_to_satoshis(amount, btc_usd_rate)
+        coin_amount = (Decimal(btc_processor.usd_to_satoshis(amount, btc_usd_rate)) / Decimal(100_000_000) if coin == "bitcoin" else coin_processor.usd_to_coin(Decimal(str(amount)), Decimal(str(btc_usd_rate))))
+        btc_satoshis = int(coin_amount * Decimal(100_000_000))
 
         # Resolve the funded game: the transfer dispatcher reads deposit.platform.
         # Prefer explicit platform, else the frontend's chosen game id.
@@ -248,14 +256,20 @@ def build_payment_router(db, get_current_user, get_admin_user) -> APIRouter:
             btc_satoshis=btc_satoshis,
             btc_usd_rate=btc_usd_rate,
             platform=target_platform,
+            coin=coin,
+            coin_symbol=coin_symbol,
+            coin_address=btc_address,
+            coin_amount_atomic=btc_satoshis,
+            coin_usd_rate=btc_usd_rate,
+            checkout_method=method,
         )
         if not success or not deposit_id:
             raise HTTPException(status_code=500, detail=msg)
 
         # Subscribe to on-chain confirmations for this deposit address.
         try:
-            callback_url = f"{PUBLIC_API_URL}/api/webhooks/bitcoin"
-            webhook_id = await btc_processor.create_webhook(btc_address, callback_url)
+            callback_url = f"{PUBLIC_API_URL}/api/webhooks/{coin}"
+            webhook_id = await (btc_processor.create_webhook(btc_address, callback_url) if coin == "bitcoin" else coin_processor.register_webhook(coin, btc_address, callback_url))
             if webhook_id:
                 await db.btc_deposits.update_one(
                     {"id": deposit_id}, {"$set": {"webhook_id": webhook_id}}
@@ -270,7 +284,16 @@ def build_payment_router(db, get_current_user, get_admin_user) -> APIRouter:
             "amount_usd": amount,
             "btc_satoshis": btc_satoshis,
             "btc_usd_rate": btc_usd_rate,
-            "confirmation_required": btc_processor.MIN_CONFIRMATIONS,
+            "confirmation_required": (btc_processor.MIN_CONFIRMATIONS if coin == "bitcoin" else coin_processor.min_confirmations(coin)),
+            "coin": coin,
+            "coin_symbol": coin_symbol,
+            "payment_method": method,
+            "coin_address": btc_address,
+            "coin_amount": format(coin_amount.normalize(), "f"),
+            "coin_amount_atomic": btc_satoshis,
+            "coin_usd_rate": btc_usd_rate,
+            "payment_uri": (f"bitcoin:{btc_address}?amount={format(coin_amount.normalize(), 'f')}" if coin == "bitcoin" else coin_processor.payment_uri(coin, btc_address, coin_amount)),
+            "instructions": ([f"Open {'Cash App' if method == 'cashapp' else 'PayPal'} and buy ${amount:.2f} of Bitcoin (BTC).", f"Send exactly {format(coin_amount.normalize(), 'f')} BTC to {btc_address}.", "Send only to the BTC address above - never to a $cashtag or PayPal handle.", "Credits are added automatically after the payment confirms."] if method in ("cashapp", "paypal") else [f"Send exactly {format(coin_amount.normalize(), 'f')} {coin_symbol} to {btc_address}.", "Credits are added automatically after the payment confirms."]),
             "status": "pending",
             "url": None,
         }
@@ -291,6 +314,11 @@ def build_payment_router(db, get_current_user, get_admin_user) -> APIRouter:
             "amount_usd": deposit.get("amount_usd"),
             "btc_address": deposit.get("btc_address"),
             "btc_satoshis": deposit.get("btc_satoshis"),
+            "coin": deposit.get("coin") or "bitcoin",
+            "coin_symbol": deposit.get("coin_symbol") or "BTC",
+            "coin_address": deposit.get("coin_address") or deposit.get("btc_address"),
+            "coin_amount_atomic": deposit.get("coin_amount_atomic") or deposit.get("btc_satoshis"),
+            "checkout_method": deposit.get("checkout_method") or deposit.get("coin") or "bitcoin",
             "platform": deposit.get("platform"),
             "pool_transfer_status": deposit.get("pool_transfer_status"),
             "pool_transfer_message": deposit.get("pool_transfer_message"),
