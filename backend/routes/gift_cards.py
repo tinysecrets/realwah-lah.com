@@ -113,16 +113,22 @@ def build_giftcard_router(db, get_current_user, get_admin_user):
             uid_q = uid
             
         # Playthrough check: Cannot redeem credits that are locked by a playthrough requirement
-        playthrough_bal = user.get("playthrough_balance", 0.0)
-        if (user.get("game_credits", 0.0) - playthrough_bal) < amount:
-            raise HTTPException(status_code=400, detail=f"Insufficient redeemable credits. Remaining playthrough: ${playthrough_bal:.2f}")
+        from services.free_play_service import redemption_gate
+        gate = redemption_gate(user)
+        playthrough_bal = gate["playthrough_balance"]
+        locked_usd = gate["locked_usd"]
+        cap_remaining = gate["free_play_cap_remaining_usd"]
+        if gate["redeemable_usd"] < amount:
+            raise HTTPException(status_code=400, detail=f"Insufficient redeemable credits. Redeemable USD {gate['redeemable_usd']:.2f}. Remaining playthrough: {playthrough_bal:.0f} credits")
 
         res = await db.users.update_one(
-            {"_id": uid_q, "game_credits": {"$gte": amount + playthrough_bal}},
-            {"$inc": {"game_credits": -amount}},
+            {"_id": uid_q, "game_credits": {"$gte": amount + locked_usd}},
+            {"$inc": {"game_credits": -amount, **({"free_play_redeemed_usd": amount} if cap_remaining is not None else {})}},
         )
         if res.modified_count == 0:
             raise HTTPException(status_code=400, detail="Insufficient game credits.")
+        if cap_remaining is not None and amount >= cap_remaining:
+            await db.users.update_one({"_id": uid_q}, {"$set": {"free_play_cap_settled": True}})
 
         # ---------- HOUSE FEE ----------
         # Player redeems `amount` credits; we deliver a gift card worth
