@@ -64,7 +64,7 @@ def build_webhooks_router(db=None):
             return {"status": "ignored", "reason": "coin_mismatch"}
         address = deposit.get("coin_address") or deposit.get("btc_address")
         if coin == "bitcoin":
-            min_conf = btc_processor.BTC_MIN_CONFIRMATIONS
+            min_conf = btc_processor.MIN_CONFIRMATIONS
             expected_atomic = int(deposit.get("btc_amount_satoshis") or 0)
         else:
             min_conf = coin_processor.min_confirmations(coin)
