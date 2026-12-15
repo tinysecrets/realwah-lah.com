@@ -61,6 +61,23 @@ services:
         value: wah_lah_deposits
       - key: BTC_MIN_CONFIRMATIONS
         value: "2"
+      # Litecoin / Dogecoin deposits (BlockCypher, same token as BTC)
+      - key: LITECOIN_XPUB
+        sync: false
+      - key: LITECOIN_HD_WALLET
+        sync: false
+      - key: LITECOIN_STATIC_ADDRESS
+        sync: false
+      - key: LITECOIN_MIN_CONFIRMATIONS
+        sync: false
+      - key: DOGECOIN_XPUB
+        sync: false
+      - key: DOGECOIN_HD_WALLET
+        sync: false
+      - key: DOGECOIN_STATIC_ADDRESS
+        sync: false
+      - key: DOGECOIN_MIN_CONFIRMATIONS
+        sync: false
       # No default: if the price oracle dies and this is unset, deposits and
       # payouts HALT loudly instead of mispricing at a stale constant. Set a
       # conscious fallback ONLY if you accept stale-price risk.
