@@ -291,7 +291,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Are there fees on deposits or payouts?',
-    a: 'A resale margin is built into each funding method: Bitcoin and crypto ~10%, Cash App ~12%, gift cards ~5%. Redemptions of eligible credits are paid out free of those purchase fees.',
+    a: 'We add no operator fee. Fund with BTC, LTC, or DOGE, or buy BTC in Cash App or PayPal and send it to us — any spread or network fee is charged by that provider, not by us. Redemptions of eligible credits are paid out with no operator fee.',
   },
   {
     q: 'Who owns the brands in The Bill?',
@@ -444,6 +444,8 @@ const LandingPage = () => {
           <ChevronDown size={20} className="lp-bounce" />
         </a>
       </section>
+
+      <MakeoverSections />
 
       {/* ------------------ OVATION TICKER (live, hides when empty) ------------------ */}
       {showTicker && (
@@ -706,7 +708,6 @@ const LandingPage = () => {
         </div>
       </section>
 
-      <MakeoverSections />
       {/* ------------------ FOOTER ------------------ */}
       <footer className="lp-footer" data-testid="landing-footer">
         <div className="lp-footer-inner">
