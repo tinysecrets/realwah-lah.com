@@ -397,7 +397,7 @@ const LandingPage = () => {
               turn into <span className="lp-hero-gold">real Bitcoin.</span>
             </h1>
             <p className="lp-hero-desc">
-              One lobby. Seven premium sweepstakes platforms. Deposit with Bitcoin — redeem winnings straight to your wallet. It's the <em>wah-lah</em> moment, on demand.
+              One lobby. Seven premium sweepstakes platforms. Deposit with BTC, LTC or DOGE — redeem winnings straight to your wallet. It's the <em>wah-lah</em> moment, on demand.
             </p>
             <div className="lp-hero-btns">
               <Link to="/register" className="lp-btn-primary" data-testid="hero-register-btn">
@@ -410,7 +410,7 @@ const LandingPage = () => {
             <div className="lp-hero-pills">
               <div className="lp-pill"><Zap size={14} /> Instant Deposits</div>
               <div className="lp-pill"><Shield size={14} /> Legal &amp; Compliant</div>
-              <div className="lp-pill"><Bitcoin size={14} /> BTC Payouts</div>
+              <div className="lp-pill"><Bitcoin size={14} /> BTC · LTC · DOGE</div>
             </div>
           </div>
 
@@ -559,7 +559,7 @@ const LandingPage = () => {
         <div className="lp-payments-inner">
           <div className="lp-payments-text">
             <span className="lp-section-tag">The Till</span>
-            <h2 className="lp-section-title">Deposit with Bitcoin.</h2>
+            <h2 className="lp-section-title">Deposit with BTC, LTC or DOGE.</h2>
             <p className="lp-section-desc">
               Secure, discreet, no card processor middleman. Credits land the moment your payment confirms on-chain.
             </p>
@@ -594,7 +594,7 @@ const LandingPage = () => {
             { Icon: Zap,     title: 'Instant Credits',        desc: 'Payment confirmed, credits delivered. No queues, no waiting-rooms.' },
             { Icon: Bitcoin, title: 'Bitcoin Payouts',        desc: 'Winnings out-the-door in BTC or Lightning — straight to your wallet.' },
             { Icon: Lock,    title: 'Secure Platform',        desc: 'JWT cookies, bcrypt hashes, brute-force lockout, encrypted secrets at rest.' },
-            { Icon: Users,   title: 'Growing Community',      desc: 'Thousands of players across 7 premium platforms. One account unlocks the whole bill.' },
+            { Icon: Users,   title: 'Founding Community',      desc: 'Our founding players across 7 premium platforms. One account unlocks the whole bill.' },
             { Icon: Clock,   title: '24/7 Availability',      desc: 'Play when you want. Claim credits daily. Support always on call.' },
           ].map((item, idx) => (
             <div key={item.title} className="lp-trust-card" style={{ animationDelay: `${idx * 0.08}s` }} data-testid={`trust-card-${idx}`}>
