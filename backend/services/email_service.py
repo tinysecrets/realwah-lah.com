@@ -22,7 +22,7 @@ class EmailService:
             logger.warning("Resend email configuration is incomplete; email not sent")
             return False, "Email service not configured"
 
-        payload = {"from": self.from_email, "to": [to_email], "subject": subject, "html": html_content}
+        payload = {"from": self.from_email, "to": [to_email], "subject": subject, "html": html_content, "reply_to": os.environ.get("RESEND_REPLY_TO", "support@wah-lah.com")}
         if text_content:
             payload["text"] = text_content
 
@@ -44,6 +44,21 @@ class EmailService:
         logger.error("Resend rejected email with HTTP %s", response.status_code)
         return False, "Email delivery failed"
 
+    def _branded(self, heading: str, paras: list[str]) -> str:
+        frontend = os.environ.get("FRONTEND_URL", "https://wah-lah.com").rstrip("/")
+        safe_frontend = html.escape(frontend, quote=True)
+        body = "".join(f'<p style="margin:0 0 14px;line-height:1.55;color:#f3e8ff;">{para}</p>' for para in paras)
+        return (
+            '<!DOCTYPE html><html><body style="margin:0;background:#1e0a23;font-family:Arial,sans-serif;">'
+            '<div style="max-width:600px;margin:0 auto;padding:32px 24px;background:#1e0a23;color:#ffffff;">'
+            '<div style="color:#d4af37;font-size:28px;font-weight:700;letter-spacing:2px;">WAH-LAH</div>'
+            f'<h1 style="color:#d4af37;font-size:24px;margin:24px 0 16px;">{html.escape(heading)}</h1>'
+            f"{body}"
+            f'<p style="margin:24px 0;"><a href="{safe_frontend}" style="display:inline-block;padding:12px 20px;background:#d4af37;color:#1e0a23;font-weight:700;text-decoration:none;border-radius:6px;">Open WAH-LAH</a></p>'
+            '<p style="color:#cbb8d9;font-size:13px;line-height:1.5;">Need help? Contact support at <a href="mailto:support@wah-lah.com" style="color:#d4af37;">support@wah-lah.com</a>.</p>'
+            "</div></body></html>"
+        )
+
     def send_welcome_email(self, to_email: str, name: str) -> tuple[bool, str]:
         safe_name = html.escape(name)
         frontend = os.environ.get("FRONTEND_URL", "https://wah-lah.com").rstrip("/")
@@ -51,12 +66,96 @@ class EmailService:
         return self.send_email(to_email, "Welcome to WAH-LAH", body, f"Welcome to WAH-LAH, {name}! {frontend}")
 
     def send_deposit_confirmation(self, to_email: str, name: str, amount: float, credits: float, game_name: str) -> tuple[bool, str]:
-        body = f"<html><body><h2>Deposit Confirmed</h2><p>Hi {html.escape(name)}, your deposit was credited.</p><p>Amount: ${amount:.2f}</p><p>Credits: {credits:.2f}</p><p>Game: {html.escape(game_name)}</p></body></html>"
-        return self.send_email(to_email, f"Deposit Confirmed - ${amount:.2f} - WAH-LAH", body)
+        safe_name = html.escape(str(name))
+        safe_game = html.escape(str(game_name))
+        body = self._branded(
+            "Deposit Confirmed",
+            [
+                f"Hi {safe_name}, your deposit was credited.",
+                f"Amount: <strong>${amount:.2f}</strong>",
+                f"Bonus credits: <strong>{credits:.2f}</strong>",
+                f"Platform: {safe_game}",
+            ],
+        )
+        text = chr(10).join(
+            [
+                f"Hi {name}, your deposit of ${amount:.2f} was credited.",
+                f"Bonus credits: {credits:.2f}",
+                f"Platform: {game_name}",
+                "Open WAH-LAH: https://wah-lah.com",
+                "Support: support@wah-lah.com",
+            ]
+        )
+        return self.send_email(to_email, f"Deposit Confirmed - ${amount:.2f} - WAH-LAH", body, text)
+        
 
     def send_withdrawal_notification(self, to_email: str, name: str, amount: float, status: str, btc_address: Optional[str] = None) -> tuple[bool, str]:
-        body = f"<html><body><h2>Withdrawal Update</h2><p>Hi {html.escape(name)}, your withdrawal status is <strong>{html.escape(status)}</strong>.</p><p>Amount: ${amount:.2f}</p></body></html>"
-        return self.send_email(to_email, f"Withdrawal {status.title()} - WAH-LAH", body)
+        safe_name = html.escape(str(name))
+        status_title = str(status).strip().title() or "Update"
+        paras = [
+            f"Hi {safe_name}, your cashout is <strong>{html.escape(status_title)}</strong>.",
+            f"Amount: <strong>${amount:.2f}</strong>",
+        ]
+        text_lines = [f"Hi {name}, your cashout is {status_title}.", f"Amount: ${amount:.2f}"]
+        if btc_address:
+            paras.append(f"BTC address: {html.escape(str(btc_address))}")
+            text_lines.append(f"BTC address: {btc_address}")
+        body = self._branded(f"Cashout {status_title}", paras)
+        text_lines.extend(["Open WAH-LAH: https://wah-lah.com", "Support: support@wah-lah.com"])
+        return self.send_email(to_email, f"Cashout {status_title} - WAH-LAH", body, chr(10).join(text_lines))
+        
+
+    def send_support_ticket_ack(self, to_email: str, name: str, subject: str, ticket_id: str) -> tuple[bool, str]:
+        safe_name = html.escape(str(name))
+        safe_subject = html.escape(str(subject))
+        safe_ticket = html.escape(str(ticket_id))
+        body = self._branded(
+            "Support Ticket Received",
+            [
+                f"Hi {safe_name}, we received your support ticket.",
+                f"Subject: {safe_subject}",
+                f"Ticket: {safe_ticket}",
+                "Our support team will reply to this email address.",
+            ],
+        )
+        text = chr(10).join(
+            [
+                f"Hi {name}, we received your support ticket.",
+                f"Subject: {subject}",
+                f"Ticket: {ticket_id}",
+                "Our support team will reply to this email address.",
+                "Open WAH-LAH: https://wah-lah.com",
+                "Support: support@wah-lah.com",
+            ]
+        )
+        return self.send_email(to_email, f"WAH-LAH Support — Ticket {ticket_id}", body, text)
+
+    def send_support_ticket_alert(
+        self, user_email: str, name: str, subject: str, message: str, priority: str, ticket_id: str
+    ) -> tuple[bool, str]:
+        alert_email = os.environ.get("SUPPORT_ALERT_EMAIL", "admin@wah-lah.com")
+        safe_message = html.escape(str(message)).replace(chr(10), "<br>")
+        body = self._branded(
+            "New Support Ticket",
+            [
+                f"From: {html.escape(str(name))} &lt;{html.escape(str(user_email))}&gt;",
+                f"Priority: {html.escape(str(priority))}",
+                f"Subject: {html.escape(str(subject))}",
+                f"Ticket: {html.escape(str(ticket_id))}",
+                safe_message,
+            ],
+        )
+        text = chr(10).join(
+            [
+                f"From: {name} <{user_email}>",
+                f"Priority: {priority}",
+                f"Subject: {subject}",
+                f"Ticket: {ticket_id}",
+                "",
+                str(message),
+            ]
+        )
+        return self.send_email(alert_email, f"[Support {priority}] {subject} — {ticket_id}", body, text)
 
     def send_welcome_rich(self, to_email: str, name: str) -> tuple[bool, str]:
         frontend = os.environ.get("FRONTEND_URL", "https://wah-lah.com").rstrip("/")
