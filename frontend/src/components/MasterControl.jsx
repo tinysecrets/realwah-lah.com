@@ -41,7 +41,7 @@ const MasterControl = () => {
     userId: '',
     playerId: '',
     gameId: '',
-    credits: '',
+    bonus: '',
     reason: ''
   });
 
@@ -128,7 +128,7 @@ const MasterControl = () => {
   const handleManualInject = async (e) => {
     e.preventDefault();
     
-    if (!manualForm.userId || !manualForm.playerId || !manualForm.credits) {
+    if (!manualForm.userId || !manualForm.playerId || !manualForm.bonus) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -136,24 +136,24 @@ const MasterControl = () => {
     setInjecting(true);
 
     try {
-      // This would call the Playwright middleware to inject credits
+      // This would call the Playwright middleware to inject bonus
       const { data } = await axios.post(`${API}/admin/middleware/inject`, {
         platform_id: platformId,
         user_id: manualForm.userId,
         player_id: manualForm.playerId,
         game_id: manualForm.gameId || platformId,
-        credits: parseInt(manualForm.credits),
+        bonus: parseInt(manualForm.bonus),
         reason: manualForm.reason || 'Manual admin injection'
       });
 
-      toast.success(`✅ Injected ${manualForm.credits} credits to ${manualForm.playerId}`);
+      toast.success(`✅ Injected ${manualForm.bonus} bonus to ${manualForm.playerId}`);
       
       // Add to local logs
       setLogs(prev => [{
         timestamp: new Date().toISOString(),
         action: 'MANUAL_INJECT',
         playerId: manualForm.playerId,
-        credits: manualForm.credits,
+        bonus: manualForm.bonus,
         status: 'success'
       }, ...prev].slice(0, 50));
       
@@ -162,7 +162,7 @@ const MasterControl = () => {
         userId: '',
         playerId: '',
         gameId: '',
-        credits: '',
+        bonus: '',
         reason: ''
       });
       
@@ -174,7 +174,7 @@ const MasterControl = () => {
         timestamp: new Date().toISOString(),
         action: 'MANUAL_INJECT',
         playerId: manualForm.playerId,
-        credits: manualForm.credits,
+        bonus: manualForm.bonus,
         status: 'failed',
         error: error.response?.data?.detail
       }, ...prev].slice(0, 50));
@@ -290,7 +290,7 @@ const MasterControl = () => {
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
           <div className="flex items-center gap-3 mb-6">
             <Send className="w-6 h-6 text-purple-400" />
-            <h2 className="text-2xl font-bold">Manual Credit Injection</h2>
+            <h2 className="text-2xl font-bold">Manual Bonus Injection</h2>
           </div>
           
           <form onSubmit={handleManualInject} className="space-y-4">
@@ -324,12 +324,12 @@ const MasterControl = () => {
 
             <div>
               <label className="block text-sm font-medium text-gray-400 mb-2">
-                Credits to Inject
+                Bonus to Inject
               </label>
               <input
                 type="number"
-                value={manualForm.credits}
-                onChange={(e) => setManualForm({...manualForm, credits: e.target.value})}
+                value={manualForm.bonus}
+                onChange={(e) => setManualForm({...manualForm, bonus: e.target.value})}
                 className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none"
                 placeholder="Amount"
                 min="1"
@@ -355,7 +355,7 @@ const MasterControl = () => {
               disabled={injecting || !isOnline}
               className="w-full py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-bold text-lg transition"
             >
-              {injecting ? 'Injecting...' : 'Inject Credits'}
+              {injecting ? 'Injecting...' : 'Inject Bonus'}
             </button>
             
             {!isOnline && (
@@ -392,7 +392,7 @@ const MasterControl = () => {
                       <div>
                         <p className="font-medium">{log.action}</p>
                         <p className="text-sm text-gray-400">
-                          Player: {log.playerId} | Credits: {log.credits}
+                          Player: {log.playerId} | Bonus: {log.bonus}
                         </p>
                         {log.error && (
                           <p className="text-sm text-red-400 mt-1">{log.error}</p>
@@ -427,7 +427,7 @@ const MasterControl = () => {
             <span className="ml-2">{platformStatus?.has_session_cookie ? '✅' : '❌'}</span>
           </div>
           <div>
-            <span className="text-gray-400">Has CSRF Token:</span>
+            <span className="text-gray-400">Has CSRF Balance:</span>
             <span className="ml-2">{platformStatus?.has_csrf_token ? '✅' : '❌'}</span>
           </div>
         </div>

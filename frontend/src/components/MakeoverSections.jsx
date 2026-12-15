@@ -24,7 +24,7 @@ export default function MakeoverSections({ onLogin }) {
         setStatus(
           data.already_claimed
             ? 'Your $10 free play was already claimed. wah-lah!'
-            : 'wah-lah! $10 free play (1,000 credits) is in your account.'
+            : 'wah-lah! $10 free play ($10) is in your account.'
         );
       } else if (res.status === 401 && onLogin) {
         setStatus('Log in and verify your account to claim.');
@@ -47,14 +47,14 @@ export default function MakeoverSections({ onLogin }) {
           <h2>$10 Free Play, conjured just for you</h2>
           <p>
             Same Justin Genie, new dark purple and gold stage. Verified players
-            with a $10 deposit can claim 1,000 credits of free play, one time.
+            with a $10 deposit can claim $10 of free play, one time.
           </p>
           <button className="makeover-cta" onClick={claimFreePlay} disabled={busy}>
             {busy ? 'Conjuring...' : 'Claim $10 Free Play'}
           </button>
           {status && <p className="makeover-status" role="status">{status}</p>}
           <p className="makeover-terms">
-            Verified accounts only. $10 deposit required. 20,000-credit
+            Verified accounts only. $10 deposit required. 20,000-bonus
             playthrough applies. Free-play cashout capped at $25.
           </p>
         </div>
@@ -75,8 +75,8 @@ export default function MakeoverSections({ onLogin }) {
           <div className="makeover-mascot-frame makeover-mascot-small">
             <img src="/mascots/genie_small_peek.png" alt="Justin the Genie peeking in" />
           </div>
-          <h3>2. Claim 1,000 credits</h3>
-          <p>One claim per player. Play through 20,000 credits to unlock cashout.</p>
+          <h3>2. Claim $10</h3>
+          <p>One claim per player. Play through $200 to unlock cashout.</p>
         </div>
         <div className="makeover-card makeover-card-gold">
           <h3>3. Cash out up to $25</h3>

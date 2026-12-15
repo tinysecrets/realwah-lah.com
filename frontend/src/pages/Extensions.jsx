@@ -382,7 +382,7 @@ const PromoPanel = () => {
           <ul style={{ paddingLeft: 16, fontSize: 14 }}>
             {history.map((h, i) => (
               <li key={i} style={{ marginBottom: 6 }}>
-                <b>{h.code}</b> — +{h.credits} credits <span style={{ color: "#9d93b5" }}>({h.created_at?.slice(0,10)})</span>
+                <b>{h.code}</b> — +{h.bonus} bonus <span style={{ color: "#9d93b5" }}>({h.created_at?.slice(0,10)})</span>
               </li>
             ))}
           </ul>
@@ -431,8 +431,8 @@ const ReferralPanel = () => {
             </div>
             <div style={{ marginTop: 16, fontSize: 14, color: "#cfc3e8" }}>
               <div><b data-testid="referral-count">{me.referred_count}</b> friends signed up</div>
-              <div><b data-testid="referral-earned">{me.bonus_earned}</b> credits earned</div>
-              <div style={{ marginTop: 6, color: "#9d93b5" }}>Each referral rewards both of you with +{me.reward_per_signup} credits.</div>
+              <div><b data-testid="referral-earned">{me.bonus_earned}</b> bonus earned</div>
+              <div style={{ marginTop: 6, color: "#9d93b5" }}>Each referral rewards both of you with +{me.reward_per_signup} bonus.</div>
             </div>
           </>
         ) : <div>Loading…</div>}
@@ -727,7 +727,7 @@ const AdminPromo = () => {
         <h3 style={{ marginTop: 0 }}>Create promo code</h3>
         <form onSubmit={create} style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
           <input data-testid="admin-promo-code" placeholder="CODE" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} required style={inputStyle} />
-          <input data-testid="admin-promo-credits" type="number" min="1" placeholder="Credits" value={form.bonus_credits} onChange={(e) => setForm({ ...form, bonus_credits: e.target.value })} required style={inputStyle} />
+          <input data-testid="admin-promo-bonus" type="number" min="1" placeholder="Bonus" value={form.bonus_credits} onChange={(e) => setForm({ ...form, bonus_credits: e.target.value })} required style={inputStyle} />
           <input data-testid="admin-promo-max-uses" type="number" min="0" placeholder="Max uses (0=∞)" value={form.max_uses} onChange={(e) => setForm({ ...form, max_uses: e.target.value })} style={inputStyle} />
           <input data-testid="admin-promo-desc" placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} style={inputStyle} />
           <button data-testid="admin-promo-create-btn" style={primaryBtn}>Create</button>
@@ -737,7 +737,7 @@ const AdminPromo = () => {
         <h3 style={{ marginTop: 0 }}>Active promos</h3>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
           <thead><tr style={{ color: "#9d93b5", textAlign: "left" }}>
-            <th style={{ padding: 8 }}>Code</th><th style={{ padding: 8 }}>Credits</th><th style={{ padding: 8 }}>Uses</th><th style={{ padding: 8 }}>Desc</th><th />
+            <th style={{ padding: 8 }}>Code</th><th style={{ padding: 8 }}>Bonus</th><th style={{ padding: 8 }}>Uses</th><th style={{ padding: 8 }}>Desc</th><th />
           </tr></thead>
           <tbody>
             {list.map(p => (
@@ -1720,7 +1720,7 @@ const AdminCompliance = () => {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 600 }}>{p.user_email || p.user_id}</div>
-                  <div style={{ fontSize: 12, color: "#a593c2", marginTop: 2 }}>amount: <strong style={{ color: "#fff" }}>${p.amount_usd}</strong> ({p.game_credits} credits)</div>
+                  <div style={{ fontSize: 12, color: "#a593c2", marginTop: 2 }}>amount: <strong style={{ color: "#fff" }}>${p.amount_usd}</strong> ({p.game_credits} bonus)</div>
                   <div style={{ fontSize: 11, color: "#888", marginTop: 2, fontFamily: "monospace" }}>{p.btc_address}</div>
                   <div style={{ fontSize: 11, color: "#888" }}>status: <span style={{ color: "#ffb44c" }}>{p.status}</span></div>
                 </div>

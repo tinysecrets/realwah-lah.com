@@ -117,25 +117,7 @@ const HeaderGenieOrbit = () => (
 );
 
 // Animated Background — muted luxury shimmer (less candy, more sparkle)
-const CandyBackground = () => (
-  <div className="candy-bg">
-    {[...Array(6)].map((_, i) => (
-      <div key={i} className={`candy candy-${(i % 5) + 1}`} style={{
-        left: `${Math.random() * 100}%`,
-        animationDelay: `${Math.random() * 5}s`,
-        animationDuration: `${15 + Math.random() * 10}s`,
-        opacity: 0.25,
-      }} />
-    ))}
-    {[...Array(35)].map((_, i) => (
-      <div key={`sparkle-${i}`} className="sparkle" style={{
-        left: `${Math.random() * 100}%`,
-        top: `${Math.random() * 100}%`,
-        animationDelay: `${Math.random() * 3}s`
-      }} />
-    ))}
-  </div>
-);
+const CandyBackground = () => null;
 
 const LoadingScreen = () => (
   <div className="loading-screen">
@@ -383,10 +365,6 @@ const Dashboard = () => {
       .catch(() => {});
   }, [activeTab]);
   
-  // AMOE Daily Claim State
-  const [amoeEligible, setAmoeEligible] = useState(false);
-  const [hoursRemaining, setHoursRemaining] = useState(0);
-  const [claimingAmoe, setClaimingAmoe] = useState(false);
 
   const fetchGames = useCallback(async () => {
     try {
@@ -395,15 +373,6 @@ const Dashboard = () => {
     } catch { toast.error("Failed to load games"); }
   }, []);
   
-  const checkAmoeStatus = useCallback(async () => {
-    try {
-      const { data } = await axios.get(`${API}/amoe/status`);
-      setAmoeEligible(data.eligible);
-      setHoursRemaining(data.hours_remaining || 0);
-    } catch {
-      // AMOE status check failed silently
-    }
-  }, []);
 
   const loadVipTier = useCallback(async () => {
     try {
@@ -414,23 +383,7 @@ const Dashboard = () => {
     }
   }, [refreshUser]);
 
-  useEffect(() => { fetchGames(); checkAmoeStatus(); loadVipTier(); }, [fetchGames, checkAmoeStatus, loadVipTier]);
-  
-  const handleDailyClaim = async () => {
-    if (!amoeEligible || claimingAmoe) return;
-    
-    setClaimingAmoe(true);
-    try {
-      const { data } = await axios.post(`${API}/amoe/claim-daily`);
-      toast.success(data.message);
-      await refreshUser(); // Update balance
-      await checkAmoeStatus(); // Update claim status
-    } catch (error) {
-      toast.error(error.response?.data?.detail || 'Claim failed');
-    } finally {
-      setClaimingAmoe(false);
-    }
-  };
+  useEffect(() => { fetchGames(); loadVipTier(); }, [fetchGames, loadVipTier]);
 
   const tabs = [
     { id: "games", label: "Play & Deposit", icon: <Gamepad2 size={20} /> },
@@ -473,21 +426,21 @@ const Dashboard = () => {
             data-testid="balance-pill-toggle"
             className="balance-pill"
             onClick={() => setShowBalanceInfo((v) => !v)}
-            title="Tap to learn how Tokens and Credits work"
+            title="Tap to learn how Balance and Bonus work"
           >
             <span className="bp-seg bp-tokens">
-              <span className="bp-amount">{user?.sugar_tokens?.toLocaleString() || "0"}</span>
-              <span className="bp-label">Sugar Tokens</span>
+              <span className="bp-amount">${((user?.sugar_tokens || 0) / 100).toFixed(2)}</span>
+              <span className="bp-label">Balance</span>
             </span>
             <span className="bp-divider" />
-            <span className="bp-seg bp-credits">
-              <span className="bp-amount">{user?.game_credits?.toLocaleString() || "0"}</span>
-              <span className="bp-label">Game Credits</span>
+            <span className="bp-seg bp-bonus">
+              <span className="bp-amount">${((user?.game_credits || 0) / 100).toFixed(2)}</span>
+              <span className="bp-label">Bonus</span>
             </span>
             <span className="bp-info" aria-hidden="true">ⓘ</span>
           </button>
           
-          <div className="user-menu">
+          <nav className="user-menu account-nav" aria-label="Account and tools">
             <span className="user-name">{user?.name}</span>
             {user?.vip_tier && (
               <span data-testid="vip-badge" title={`VIP ${user.vip_tier}`} style={{ padding: "2px 8px", borderRadius: 999, background: "rgba(255,180,60,0.15)", border: "1px solid rgba(255,180,60,0.5)", fontSize: 11, color: "#ffb44c", marginLeft: 6 }}>
@@ -526,7 +479,7 @@ const Dashboard = () => {
               <LogOut size={20} />
               <span className="btn-icon-label">Logout</span>
             </button>
-          </div>
+          </nav>
           
           <button className="mobile-menu-btn" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -543,25 +496,21 @@ const Dashboard = () => {
               data-testid="balance-info-close"
             >×</button>
             <div className="bip-row">
-              <div className="bip-tag tokens">Tokens</div>
+              <div className="bip-tag tokens">Balance</div>
               <div className="bip-text">
-                <strong>What you buy.</strong> $1 = 100 Tokens. Used to play games.
-                Tokens are the "paid product" — they CANNOT be cashed out.
+                <strong>What you buy.</strong> $1 = $1. Used to play games.
+                Balance are the "paid product" — they CANNOT be cashed out.
               </div>
             </div>
             <div className="bip-row">
-              <div className="bip-tag credits">Game Credits</div>
+              <div className="bip-tag bonus">Bonus Balance</div>
               <div className="bip-text">
-                <strong>What you redeem.</strong> You receive Credits free as a 100% bonus
-                on every Token purchase AND as a free-daily reward (100 credits / 24h).
-                ONLY Credits can be redeemed for BTC. This is the sweepstakes leg — it keeps
-                us legal under US sweepstakes law.
+                <strong>What you redeem.</strong> Your Bonus includes a $10 Free Play bonus and a 100% first-deposit match bonus. Bonus play has a 20x playthrough; bonus winnings are redeemable up to a $25 max, subject to the rules and verification.
               </div>
             </div>
             <div className="bip-row">
-              <div className="bip-tag amoe">Free daily (AMOE)</div>
               <div className="bip-text">
-                No purchase necessary. Claim 100 free Credits every 24 hours from the dashboard.
+                No purchase necessary. Free entry (AMOE) is available — see the rules for how to enter.
               </div>
             </div>
           </div>
@@ -587,35 +536,6 @@ const Dashboard = () => {
       <main className="dashboard-content">
         {activeTab === "games" && (
           <div>
-            {/* AMOE Daily Claim Banner */}
-            <div className="amoe-banner">
-              <div className="amoe-info">
-                <h3>Complimentary Daily Chips <span style={{ fontStyle: "italic", fontWeight: 400, opacity: 0.75, fontSize: 12 }}>· no purchase necessary</span></h3>
-                <p>100 credits every 24 hours — house compliments, per state law.</p>
-              </div>
-              <button 
-                onClick={handleDailyClaim}
-                disabled={!amoeEligible || claimingAmoe}
-                className={`amoe-claim-btn ${amoeEligible ? 'eligible' : 'cooldown'}`}
-              >
-                {claimingAmoe ? (
-                  <>
-                    <RefreshCw size={20} className="spinning" />
-                    Claiming...
-                  </>
-                ) : amoeEligible ? (
-                  <>
-                    <Download size={20} />
-                    Claim 100 Credits
-                  </>
-                ) : (
-                  <>
-                    <Clock size={20} />
-                    Return in {hoursRemaining}h
-                  </>
-                )}
-              </button>
-            </div>
             <GamesTab games={games} onSuccess={refreshUser} />
             <div className="other-methods-strip">
               <button
@@ -1001,7 +921,7 @@ const DepositTab = ({ games, onSuccess }) => {
       <div className="section-header">
         <h2>Deposit Funds</h2>
         <p className="sweeps-notice">
-          Purchase <strong>Sweepstakes credit packages</strong> + get <strong>100% Bonus Game Credits</strong> free! • Popular packages: $10, $25, $50, $100
+          Purchase <strong>Sweepstakes bonus packages</strong> + get <strong>100% Bonus Bonus Balance</strong> free! • Popular packages: $10, $25, $50, $100
         </p>
       </div>
 
@@ -1060,9 +980,9 @@ const DepositTab = ({ games, onSuccess }) => {
             />
           ) : (
             <div className="payment-box">
-              <p>Secure crypto checkout — your credits are added once the Bitcoin payment confirms.</p>
+              <p>Secure crypto checkout — your bonus are added once the Bitcoin payment confirms.</p>
               <p className="note" style={{ fontWeight: 600, color: "var(--neon-cyan)" }}>
-                Purchase Sweepstakes credit packages + get 100% Bonus Game Credits free!
+                Purchase Sweepstakes bonus packages + get 100% Bonus Bonus Balance free!
               </p>
               <button className="btn-primary btn-pay" onClick={handleBtcDeposit} disabled={isLoading || !amount}>
                 {isLoading ? <span className="btn-loader"></span> : `Deposit $${amount || "0"} with Bitcoin ₿`}
@@ -1097,7 +1017,7 @@ const RedeemTab = ({ games }) => {
       return;
     }
     if (parseFloat(amount) > (user?.game_credits || 0)) {
-      toast.error("Insufficient game credits");
+      toast.error("Insufficient bonus balance");
       return;
     }
     setIsLoading(true);
@@ -1115,7 +1035,7 @@ const RedeemTab = ({ games }) => {
         toast.success("Bitcoin redemption requested! Held for admin approval.");
         setSuccessInfo({ type: "btc", amount: parseFloat(amount) });
       } else {
-        // Real gift card request — hits the admin queue, debits credits atomically.
+        // Real gift card request — hits the admin queue, debits bonus atomically.
         const email = (giftCardEmail || user?.email || "").trim();
         if (!email || !email.includes("@")) {
           toast.error("Enter a valid recipient email");
@@ -1238,7 +1158,7 @@ const RedeemTab = ({ games }) => {
             </div>
           )}
 
-          {/* Game platform dropdown — only relevant for BTC (credits source) */}
+          {/* Game platform dropdown — only relevant for BTC (bonus source) */}
           {payoutType === "btc" && (
             <div className="form-section">
               <label>Select Game Platform</label>
@@ -1249,7 +1169,7 @@ const RedeemTab = ({ games }) => {
           )}
 
           <div className="form-section">
-            <label>Credits to Redeem</label>
+            <label>Bonus to Redeem</label>
             <div className="input-with-icon">
               <DollarSign size={20} />
               <input
@@ -1257,12 +1177,12 @@ const RedeemTab = ({ games }) => {
                 type="number"
                 min="1"
                 step="0.01"
-                placeholder="Enter credit amount"
+                placeholder="Enter bonus amount"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
             </div>
-            <small>Available Game Credits: {user?.game_credits?.toLocaleString() || "0"}</small>
+            <small>Available Bonus Balance: ${((user?.game_credits || 0) / 100).toFixed(2)}</small>
           </div>
 
           {payoutType === "btc" ? (
@@ -1283,13 +1203,13 @@ const RedeemTab = ({ games }) => {
                 <li><span>Step 3:</span> <span style={{color: '#10B981'}}>Gift card code emailed to <strong>{giftCardEmail || user?.email}</strong></span></li>
               </ul>
               <p style={{fontSize: '13px', marginTop: '12px', color: '#94A3B8'}}>
-                Safer than crypto, no wallet needed. Your credits are refunded if the request is rejected.
+                Safer than crypto, no wallet needed. Your bonus are refunded if the request is rejected.
               </p>
             </div>
           )}
 
           <button data-testid="redeem-submit" className="btn-primary btn-withdraw" disabled={isLoading} onClick={handleRedeem}>
-            {isLoading ? <span className="btn-loader"></span> : `Redeem ${amount || "0"} Credits`}
+            {isLoading ? <span className="btn-loader"></span> : `Redeem ${amount || "0"} Bonus`}
           </button>
 
           {successInfo && (
@@ -1375,8 +1295,8 @@ const WithdrawTab = ({ games, user, onSuccess }) => {
       return;
     }
 
-    if (parseFloat(amount) > (user?.credits || 0)) {
-      toast.error("Insufficient credits");
+    if (parseFloat(amount) > (user?.bonus || 0)) {
+      toast.error("Insufficient bonus");
       return;
     }
 
@@ -1444,7 +1364,7 @@ const WithdrawTab = ({ games, user, onSuccess }) => {
                 required
               />
             </div>
-            <small>Available Credits: ${user?.credits?.toFixed(2) || "0.00"}</small>
+            <small>Available Bonus: ${user?.bonus?.toFixed(2) || "0.00"}</small>
           </div>
 
           <div className="form-section">
@@ -1571,7 +1491,7 @@ const WithdrawTab = ({ games, user, onSuccess }) => {
 const TX_KIND_META = {
   btc_deposit: { label: "BTC deposit", Icon: ArrowDownToLine },
   manual_deposit: { label: "Cash deposit", Icon: ArrowDownToLine },
-  purchase: { label: "Token purchase", Icon: CreditCard },
+  purchase: { label: "deposit", Icon: CreditCard },
   redemption: { label: "BTC cash-out", Icon: ArrowUpFromLine },
   giftcard: { label: "Gift card", Icon: Gift },
   grant: { label: "Bonus grant", Icon: Sparkles },
@@ -1588,7 +1508,7 @@ const txStatusTone = (status) => {
 const txAmountText = (tx) => {
   if (tx.kind === "grant") {
     const c = Number(tx.game_credits || 0).toLocaleString();
-    return `+${c} credits`;
+    return `+${c} bonus`;
   }
   if (tx.kind === "adjustment") {
     const inc = tx.inc || {};
@@ -1608,8 +1528,8 @@ const txDetailText = (tx) => {
     return bits.join(" · ");
   }
   if (tx.kind === "giftcard") return tx.brand || "";
-  if (tx.kind === "redemption") return `${Number(tx.game_credits || 0).toLocaleString()} credits`;
-  if (tx.kind === "purchase" && tx.sugar_tokens) return `${Number(tx.sugar_tokens).toLocaleString()} tokens`;
+  if (tx.kind === "redemption") return `${Number(tx.game_credits || 0).toLocaleString()} bonus`;
+  if (tx.kind === "purchase" && tx.sugar_tokens) return `${Number(tx.sugar_tokens).toLocaleString()} balance`;
   if (tx.kind === "adjustment") return tx.note || "";
   if (tx.kind === "grant") return tx.grant_type || "";
   return "";
@@ -1858,8 +1778,8 @@ const SettingsTab = ({ user, onSuccess }) => {
             <span>{new Date(user?.created_at).toLocaleDateString()}</span>
           </div>
           <div className="info-row">
-            <span>Current Credits:</span>
-            <span className="credits-amount">${user?.credits?.toFixed(2) || "0.00"}</span>
+            <span>Current Bonus:</span>
+            <span className="bonus-amount">${user?.bonus?.toFixed(2) || "0.00"}</span>
           </div>
         </div>
       </div>
@@ -1910,7 +1830,7 @@ const PaymentSuccess = () => {
           <>
             <div className="result-icon success"><Check size={48} /></div>
             <h2>Payment Successful!</h2>
-            <p>Credits have been added to your account</p>
+            <p>Bonus have been added to your account</p>
             <Link to="/" className="btn-primary">Back to Dashboard</Link>
           </>
         )}
@@ -2142,7 +2062,7 @@ const AdminPanel = () => {
             <h2>Users</h2>
             <div className="data-table">
               <table>
-                <thead><tr><th>Name</th><th>Email</th><th>Game credits</th><th>Tokens</th><th>Role</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Name</th><th>Email</th><th>Bonus Balance</th><th>Balance</th><th>Role</th><th>Actions</th></tr></thead>
                 <tbody>
                   {users.map((u) => (
                     <tr key={u.id}>
@@ -2311,8 +2231,8 @@ const UserEditModal = ({ user, games, onSave, onClose }) => {
 };
 
 const AdjustBalanceModal = ({ user, onSave, onClose }) => {
-  const [credits, setCredits] = useState(0);
-  const [tokens, setTokens] = useState(0);
+  const [bonus, setBonus] = useState(0);
+  const [balance, setBalance] = useState(0);
   const [note, setNote] = useState("");
 
   return (
@@ -2323,15 +2243,15 @@ const AdjustBalanceModal = ({ user, onSave, onClose }) => {
         <p className="modal-subtitle">{user.email} · balances update immediately, every edit is audited</p>
         <form onSubmit={(e) => {
           e.preventDefault();
-          onSave({ adjust_game_credits: Number(credits) || 0, adjust_sugar_tokens: Number(tokens) || 0, note });
+          onSave({ adjust_game_credits: Number(bonus) || 0, adjust_sugar_tokens: Number(balance) || 0, note });
         }}>
           <div className="form-group">
-            <label>Game credits (+/-) · 100 = $1</label>
-            <input type="number" value={credits} onChange={(e) => setCredits(e.target.value)} />
+            <label>Bonus Balance (+/-) · 100 = $1</label>
+            <input type="number" value={bonus} onChange={(e) => setBonus(e.target.value)} />
           </div>
           <div className="form-group">
-            <label>Sugar tokens (+/-)</label>
-            <input type="number" value={tokens} onChange={(e) => setTokens(e.target.value)} />
+            <label>Play Balance (+/-)</label>
+            <input type="number" value={balance} onChange={(e) => setBalance(e.target.value)} />
           </div>
           <div className="form-group">
             <label>Audit note (required for the trail)</label>

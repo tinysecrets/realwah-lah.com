@@ -1,10 +1,11 @@
 import React, {useState} from 'react';
 import {BACKEND_URL} from '../config';
 
-type Method = 'bitcoin' | 'litecoin' | 'dogecoin' | 'cashapp' | 'paypal';
+type Method = 'bitcoin' | 'lightning' | 'litecoin' | 'dogecoin' | 'cashapp' | 'paypal';
 
 const METHODS: {id: Method; label: string; hint: string}[] = [
   {id: 'bitcoin', label: 'Bitcoin (BTC)', hint: 'Send BTC to your deposit address'},
+  {id: 'lightning', label: 'Bitcoin Lightning', hint: 'Send to our Lightning address'},
   {id: 'litecoin', label: 'Litecoin (LTC)', hint: 'Send LTC to your deposit address'},
   {id: 'dogecoin', label: 'Dogecoin (DOGE)', hint: 'Send DOGE to your deposit address'},
   {id: 'cashapp', label: 'Cash App', hint: 'Buy BTC in Cash App, then send it to your deposit address'},

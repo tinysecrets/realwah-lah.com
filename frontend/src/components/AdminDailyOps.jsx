@@ -30,7 +30,7 @@ const ReconcilePanel = () => {
         platform: form.platform || undefined,
       });
       setResult(data);
-      toast.success(data.duplicate ? "Duplicate receipt — no double credit" : "Deposit reconciled");
+      toast.success(data.duplicate ? "Duplicate receipt — no double bonus" : "Deposit reconciled");
       if (!data.duplicate) setForm((f) => ({ ...f, amount_usd: "", receipt: "", note: "" }));
     } catch (err) {
       toast.error(err.response?.data?.detail || "Reconcile failed");
@@ -47,7 +47,7 @@ const ReconcilePanel = () => {
     <section className="ops-panel" data-testid="ops-reconcile">
       <div className="section-header">
         <h2><DollarSign size={20} /> Reconcile Cash App / Chime</h2>
-        <p>Confirm the payment in the provider app first — then credit the player. Idempotent on receipt.</p>
+        <p>Confirm the payment in the provider app first — then bonus the player. Idempotent on receipt.</p>
       </div>
       <form className="ops-form" onSubmit={submit}>
         <div className="form-group"><label>Player email</label>
@@ -76,16 +76,16 @@ const ReconcilePanel = () => {
           <span className="checkbox-custom" /> Whale comp — waive the fee (0%, audited)
         </label>
         <button type="submit" className="btn-primary" disabled={busy} data-testid="reconcile-submit">
-          {busy ? "Crediting…" : "Reconcile deposit"}
+          {busy ? "Bonusing…" : "Reconcile deposit"}
         </button>
       </form>
       {result && (
         <div className="ops-result" data-testid="reconcile-result">
           <div><span>Gross</span><strong>${Number(result.gross_usd || 0).toFixed(2)}</strong></div>
           <div><span>Fee</span><strong>${Number(result.fee_usd || 0).toFixed(2)}</strong></div>
-          <div><span>Net credited</span><strong>${Number(result.net_usd || 0).toFixed(2)}</strong></div>
+          <div><span>Net bonused</span><strong>${Number(result.net_usd || 0).toFixed(2)}</strong></div>
           <div><span>Pool</span><strong>{result.pool_transfer_status || "—"}</strong></div>
-          {result.duplicate && <div className="ops-dupe">Duplicate receipt — original deposit kept, nothing double-credited.</div>}
+          {result.duplicate && <div className="ops-dupe">Duplicate receipt — original deposit kept, nothing double-bonused.</div>}
         </div>
       )}
     </section>

@@ -3,7 +3,7 @@
  *
  * Lets the operator (you) register your own distributor accounts per game
  * platform and route player deposits to them. Talks to the live
- * /ext/pool/* distributor-pool backend (the real credit-injection path).
+ * /ext/pool/* distributor-pool backend (the real bonus-injection path).
  *
  * Credentials entered here are encrypted at rest in the vault (proxy_pool);
  * the API never returns the password. Passwords shown here are local-only.
@@ -47,7 +47,7 @@ const DistributorPanel = () => {
   const [testBusy, setTestBusy] = useState(false);
   const [activeTab, setActiveTab] = useState("accounts");
 
-  const getToken = () => (typeof document === "undefined" ? "" : "");
+  const getBalance = () => (typeof document === "undefined" ? "" : "");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -188,7 +188,7 @@ const DistributorPanel = () => {
       <div className="dp-header">
         <div>
           <h3><Server size={18} /> Distributor Pool</h3>
-          <p className="dp-sub">Your distributor accounts. Player deposits fund these, crediting the player's game on login.</p>
+          <p className="dp-sub">Your distributor accounts. Player deposits fund these, bonusing the player's game on login.</p>
         </div>
         <div className="dp-actions">
           <button className="dp-refresh" onClick={load} disabled={loading}>

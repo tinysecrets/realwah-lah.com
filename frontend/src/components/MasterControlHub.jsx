@@ -59,7 +59,7 @@ const MasterControlHub = () => {
               
               <div className="flex items-center gap-2 text-sm text-gray-500 group-hover:text-purple-400 transition">
                 <Activity className="w-4 h-4" />
-                <span>View Status & Inject Credits</span>
+                <span>View Status & Inject Bonus</span>
               </div>
             </Link>
           ))}
@@ -82,7 +82,7 @@ const MasterControlHub = () => {
               <h4 className="text-gray-400 font-medium mb-3">Capabilities</h4>
               <ul className="space-y-1 text-gray-300">
                 <li>✅ View real-time bot status</li>
-                <li>✅ Manual credit injection</li>
+                <li>✅ Manual bonus injection</li>
                 <li>✅ Bot restart controls</li>
                 <li>✅ Activity log monitoring</li>
               </ul>

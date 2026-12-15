@@ -18,7 +18,7 @@ const QUICK_ASKS = [
   "Where's my deposit?",
   "How do cash-outs work?",
   "Why do I need KYC?",
-  "What are free credits?",
+  "What are free play?",
 ];
 
 const renderRich = (text) => {

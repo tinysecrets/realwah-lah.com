@@ -27,7 +27,7 @@ export default function AdminCompetition() {
   const [summary, setSummary] = useState(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({
-    name: "Million Dollar Sweepstakes",
+    name: "Competition",
     prize_usd: "1000000",
     status: "live",
     starts_at: "",

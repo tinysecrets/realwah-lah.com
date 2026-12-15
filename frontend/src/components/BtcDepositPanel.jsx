@@ -5,7 +5,7 @@
  * Props:
  *  - deposit: { deposit_id, btc_address, amount_usd, btc_satoshis, btc_usd_rate,
  *               confirmation_required }
- *  - onCompleted: () => void  (called once the deposit is confirmed + credited)
+ *  - onCompleted: () => void  (called once the deposit is confirmed + bonused)
  *  - onCancel: () => void     (optional, hides the panel)
  */
 import React, { useEffect, useRef, useState } from "react";
@@ -38,7 +38,7 @@ const BtcDepositPanel = ({ deposit, onCompleted, onCancel }) => {
         setPoolTransferStatus(data.pool_transfer_status || null);
         if (data.status === "completed") {
           if (timerRef.current) clearInterval(timerRef.current);
-          toast.success("Bitcoin deposit confirmed! Credits added.");
+          toast.success("Bitcoin deposit confirmed! Bonus added.");
           onCompleted && onCompleted();
         } else if (data.status === "expired") {
           setExpired(true);
@@ -116,14 +116,14 @@ const BtcDepositPanel = ({ deposit, onCompleted, onCancel }) => {
             Send exactly {btcAmount(deposit.btc_satoshis)} BTC ({Number(deposit.amount_usd).toFixed(2)} USD)
           </p>
           <p className="note">
-            Your credits are added automatically once the payment confirms on-chain
+            Your bonus are added automatically once the payment confirms on-chain
             ({deposit.confirmation_required ?? 1} network confirmation
             {deposit.confirmation_required > 1 ? "s" : ""}). Please send the exact amount.
           </p>
 
           {deposit?.game_id && (
             <p className="note" style={{ marginTop: "8px" }}>
-              These credits will be funded into your <strong>{deposit.game_id}</strong> gameplay account.
+              These bonus will be funded into your <strong>{deposit.game_id}</strong> gameplay account.
             </p>
           )}
 
@@ -145,7 +145,7 @@ const BtcDepositPanel = ({ deposit, onCompleted, onCancel }) => {
       )}
       {confirmed && poolTransferStatus === "failed" && (
         <p className="note" style={{ marginTop: "8px", color: "var(--neon-pink)" }}>
-          ⚠️ Your credits are safe on your balance, but we couldn't fund {deposit?.game_id}. Contact support to complete it.
+          ⚠️ Your bonus are safe on your balance, but we couldn't fund {deposit?.game_id}. Contact support to complete it.
         </p>
       )}
     </div>

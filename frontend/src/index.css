@@ -113,3 +113,14 @@ code {
         border-bottom-color: inherit;
     }
 }
+
+/* wah-lah competitor-style system: clean bold sans, dark base, gold CTA, no particles */
+:root{--wl-bg:#120722;--wl-panel:#1d0f38;--wl-gold:#f3d27a;--wl-gold-2:#d4af37;--wl-text:#f7f2ff}
+html,body{background:var(--wl-bg)!important;color:var(--wl-text);font-family:Inter,Outfit,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important}
+body *,button,input,select,textarea{font-family:Inter,Outfit,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important}
+h1,h2,h3,.section-title,.hero-title,.page-title{font-weight:850!important;letter-spacing:-.02em!important;line-height:1.08!important}
+h1{font-size:clamp(2rem,6vw,3.6rem)!important}h2{font-size:clamp(1.5rem,4vw,2.4rem)!important}h3{font-size:clamp(1.1rem,2.6vw,1.5rem)!important}
+.lp-particles,.lp-particle,.candy-bg,.animated-bg,.sparkles,.bubbles,.bubble,.particles{display:none!important}
+.btn-primary,.cta-btn,.btn-gold,.primary-btn,button[type="submit"]{background:linear-gradient(135deg,var(--wl-gold-2),var(--wl-gold))!important;color:#241040!important;font-weight:850!important;border:0!important;border-radius:14px!important;min-height:48px}
+.game-card,.game-tile,.tile{border-radius:18px!important;background:var(--wl-panel)!important;border:1px solid rgba(243,210,122,.22)!important}
+.account-nav{background:rgba(255,255,255,.05);border:1px solid rgba(243,210,122,.25);border-radius:16px;padding:6px}

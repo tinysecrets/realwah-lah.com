@@ -38,7 +38,7 @@ const AdminGiftCards = () => {
   };
 
   const reject = async (rid) => {
-    const reason = prompt("Reason for rejection (credits will be refunded):");
+    const reason = prompt("Reason for rejection (bonus will be refunded):");
     if (!reason) return;
     setBusyId(rid);
     try {

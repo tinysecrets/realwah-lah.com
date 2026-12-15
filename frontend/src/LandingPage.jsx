@@ -279,19 +279,19 @@ const GoldDivider = () => (
 const FAQ_ITEMS = [
   {
     q: 'Will I actually get paid?',
-    a: 'Yes — and you don\u2019t have to take our word for it. The Standing Ovations feed on this page shows real completed payouts, latest first. Eligible winnings (gameplay wins plus winnings from free credits, minimum $50 / 5,000 credits) are paid in Bitcoin straight to your wallet or as gift cards. Redemptions of $500+ pass a manual review, then pay out. Every Bitcoin payout is an on-chain transaction you can verify yourself.',
+    a: 'Yes — and you don\u2019t have to take our word for it. The Standing Ovations feed on this page shows real completed payouts, latest first. Eligible winnings (gameplay wins plus winnings from free play, minimum $50 / $50) are paid in Bitcoin straight to your wallet or as gift cards. Redemptions of $500+ pass a manual review, then pay out. Every Bitcoin payout is an on-chain transaction you can verify yourself.',
   },
   {
-    q: 'Who gives you the game credits?',
-    a: 'We buy credits wholesale from a network of partner sweepstakes portals, then resell them to players. We are a retail-to-wholesale operator — we never manufacture or mint credits in-house, and we are not affiliated with any game manufacturer.',
+    q: 'How does the bonus work?',
+    a: 'We buy bonus wholesale from a network of partner sweepstakes portals, then resell them to players. We are a retail-to-wholesale operator — we never manufacture or mint bonus in-house, and we are not affiliated with any game manufacturer.',
   },
   {
-    q: 'Why are purchased tokens not redeemable?',
-    a: 'WAH-LAH uses a dual-currency model. Tokens you purchase are for play only and cannot be cashed out. Only credits earned through our free daily AMOE (alternative method of entry) and credits you win through gameplay are redeemable.',
+    q: 'What is redeemable?',
+    a: 'WAH-LAH uses a dual-currency model. Balance you purchase are for play only and cannot be cashed out. Only bonus earned through our free daily AMOE (alternative method of entry) and bonus you win through gameplay are redeemable.',
   },
   {
     q: 'Are there fees on deposits or payouts?',
-    a: 'We add no operator fee. Fund with BTC, LTC, or DOGE, or buy BTC in Cash App or PayPal and send it to us — any spread or network fee is charged by that provider, not by us. Redemptions of eligible credits are paid out with no operator fee.',
+    a: 'We add no operator fee. Fund with BTC, LTC, or DOGE, or buy BTC in Cash App or PayPal and send it to us — any spread or network fee is charged by that provider, not by us. Redemptions of eligible bonus are paid out with no operator fee.',
   },
   {
     q: 'Who owns the brands in The Bill?',
@@ -389,7 +389,7 @@ const LandingPage = () => {
           <div className="lp-hero-left">
             <div className="lp-hero-badge" data-testid="hero-badge">
               <Gift size={14} />
-              <span>100 FREE credits daily · No purchase necessary</span>
+              <span>$10 Free Play bonus · No purchase necessary</span>
             </div>
             <h1 className="lp-hero-title">
               <span className="lp-kicker">Ladies &amp; gentlemen,</span>
@@ -431,12 +431,6 @@ const LandingPage = () => {
               alt=""
               className="lp-reveal-lamp"
             />
-            {/* gold particles — pure CSS, no sticker edges */}
-            <div className="lp-particles">
-              {Array.from({ length: 14 }).map((_, i) => (
-                <span key={i} className={`lp-particle lp-particle-${i % 7}`} />
-              ))}
-            </div>
           </div>
         </div>
 
@@ -537,8 +531,8 @@ const LandingPage = () => {
         </div>
         <div className="lp-steps">
           {[
-            { num: '01', title: 'Claim Free Credits', desc: 'Pick up 100 free credits every 24 hours — no purchase necessary. Required by law. Encouraged by us.', Icon: Gift },
-            { num: '02', title: 'Purchase Tokens',    desc: 'Top up with Bitcoin. Every purchase ships with matched bonus Game Credits.', Icon: CreditCard },
+            { num: '01', title: 'Get $10 Free Play', desc: 'Start with a $10 Free Play bonus — no purchase necessary. Required by law. Encouraged by us.', Icon: Gift },
+            { num: '02', title: 'Add Funds',    desc: 'Top up with Bitcoin. Every purchase ships with a 100% first-deposit match bonus.', Icon: CreditCard },
             { num: '03', title: 'Play the Bill',      desc: 'Seven premium platforms — Fire Kirin, Juwa, Orion Stars and more — one login.', Icon: Gamepad2 },
             { num: '04', title: 'Cash Out in BTC',    desc: 'Redeem winnings straight to your Bitcoin or Lightning wallet. Fast, clean, final.', Icon: Bitcoin },
           ].map((step, idx) => (
@@ -561,7 +555,7 @@ const LandingPage = () => {
             <span className="lp-section-tag">The Till</span>
             <h2 className="lp-section-title">Deposit with BTC, LTC or DOGE.</h2>
             <p className="lp-section-desc">
-              Secure, discreet, no card processor middleman. Credits land the moment your payment confirms on-chain.
+              Secure, discreet, no card processor middleman. Your bonus lands the moment your payment confirms on-chain.
             </p>
             <div className="lp-payment-methods">
               <div className="lp-payment-card" data-testid="payment-crypto">
@@ -582,7 +576,7 @@ const LandingPage = () => {
 
       <GoldDivider />
 
-      <section className="lp-section lp-deposit-steps-section"><div className="lp-section-head"><span className="lp-eyebrow">Deposit steps</span><h2>Buy it. Send it. <em>Play it.</em></h2><p>BTC, LTC and DOGE go straight to your Wah-Lah address. Cash App and PayPal are buy-and-send: buy the coin there first, then send it to us.</p></div><div className="lp-deposit-methods"><span>₿ BTC</span><span>Ł LTC</span><span>Ð DOGE</span><span>Cash App · buy &amp; send</span><span>PayPal · buy &amp; send</span></div><div className="lp-steps"><div className="lp-step"><span className="lp-step-num">1</span><h3 className="lp-step-title">Pick your coin</h3><p className="lp-step-desc">Choose BTC, LTC or DOGE in Deposit. No crypto yet? Buy it inside Cash App or PayPal.</p></div><div className="lp-step"><span className="lp-step-num">2</span><h3 className="lp-step-title">Send to the matching address</h3><p className="lp-step-desc">Copy the address for that exact coin — BTC to BTC, LTC to LTC, DOGE to DOGE — and send from your wallet, Cash App or PayPal.</p></div><div className="lp-step"><span className="lp-step-num">3</span><h3 className="lp-step-title">Credits appear</h3><p className="lp-step-desc">Once the network confirms, your balance updates and the Seven Acts are yours. Fees are shown before you confirm.</p></div></div></section>{/* ------------------ TRUST ------------------ */}
+      <section className="lp-section lp-deposit-steps-section"><div className="lp-section-head"><span className="lp-eyebrow">Deposit steps</span><h2>Buy it. Send it. <em>Play it.</em></h2><p>BTC, LTC and DOGE go straight to your Wah-Lah address. Cash App and PayPal are buy-and-send: buy the coin there first, then send it to us.</p></div><div className="lp-deposit-methods"><span>₿ BTC</span><span>Ł LTC</span><span>Ð DOGE</span><span>Cash App · buy &amp; send</span><span>PayPal · buy &amp; send</span></div><div className="lp-steps"><div className="lp-step"><span className="lp-step-num">1</span><h3 className="lp-step-title">Pick your coin</h3><p className="lp-step-desc">Choose BTC, LTC or DOGE in Deposit. No crypto yet? Buy it inside Cash App or PayPal.</p></div><div className="lp-step"><span className="lp-step-num">2</span><h3 className="lp-step-title">Send to the matching address</h3><p className="lp-step-desc">Copy the address for that exact coin — BTC to BTC, LTC to LTC, DOGE to DOGE — and send from your wallet, Cash App or PayPal.</p></div><div className="lp-step"><span className="lp-step-num">3</span><h3 className="lp-step-title">Bonus appear</h3><p className="lp-step-desc">Once the network confirms, your balance updates and the Seven Acts are yours. Fees are shown before you confirm.</p></div></div></section>{/* ------------------ TRUST ------------------ */}
       <section className="lp-trust" data-testid="trust-section">
         <div className="lp-section-head">
           <span className="lp-section-tag">Why WAH-LAH?</span>
@@ -590,12 +584,12 @@ const LandingPage = () => {
         </div>
         <div className="lp-trust-grid">
           {[
-            { Icon: Shield,  title: 'Legal & Compliant', desc: 'AMOE-backed daily credits keep every state legal. Geoblock + KYC gates run on every redemption.' },
-            { Icon: Zap,     title: 'Instant Credits',        desc: 'Payment confirmed, credits delivered. No queues, no waiting-rooms.' },
+            { Icon: Shield,  title: 'Legal & Compliant', desc: 'No-purchase entry (AMOE) keeps every state legal. Geoblock + KYC gates run on every redemption.' },
+            { Icon: Zap,     title: 'Instant Bonus',        desc: 'Payment confirmed, bonus delivered. No queues, no waiting-rooms.' },
             { Icon: Bitcoin, title: 'Bitcoin Payouts',        desc: 'Winnings out-the-door in BTC or Lightning — straight to your wallet.' },
             { Icon: Lock,    title: 'Secure Platform',        desc: 'JWT cookies, bcrypt hashes, brute-force lockout, encrypted secrets at rest.' },
             { Icon: Users,   title: 'Founding Community',      desc: 'Our founding players across 7 premium platforms. One account unlocks the whole bill.' },
-            { Icon: Clock,   title: '24/7 Availability',      desc: 'Play when you want. Claim credits daily. Support always on call.' },
+            { Icon: Clock,   title: '24/7 Availability',      desc: 'Play when you want. Play with your bonus. Support always on call.' },
           ].map((item, idx) => (
             <div key={item.title} className="lp-trust-card" style={{ animationDelay: `${idx * 0.08}s` }} data-testid={`trust-card-${idx}`}>
               <div className="lp-trust-icon"><item.Icon size={22} /></div>
@@ -656,7 +650,7 @@ const LandingPage = () => {
               <h3>The stage is set. The first ovation goes to&hellip;</h3>
               <p>No payouts yet — this feed only ever shows real completed payouts, so it starts honest and empty. Be the first name in lights.</p>
               <Link to="/register" className="lp-btn-primary" data-testid="ovations-register-btn">
-                Claim 100 Free Credits <ArrowRight size={18} />
+                Get $10 Free Play <ArrowRight size={18} />
               </Link>
             </div>
           )}
@@ -670,7 +664,7 @@ const LandingPage = () => {
         <div className="lp-section-head">
           <span className="lp-section-tag">Straight Answers</span>
           <h2 className="lp-section-title">Frequently Asked Questions</h2>
-          <p className="lp-section-desc">No sleight of hand here — how credits work, where they come from, and what the fees really are.</p>
+          <p className="lp-section-desc">No sleight of hand here — how your bonus works, where they come from, and what the fees really are.</p>
         </div>
         <div className="lp-faq-list">
           {FAQ_ITEMS.map((item, idx) => (
@@ -700,7 +694,7 @@ const LandingPage = () => {
         </div>
         <div className="lp-cta-inner">
           <h2>Ready for the reveal?</h2>
-          <p>Create your free account, claim 100 credits on the spot, and meet the Genie on stage.</p>
+          <p>Create your free account, claim $1 on the spot, and meet the Genie on stage.</p>
           <Link to="/register" className="lp-btn-primary lp-btn-lg" data-testid="cta-register-btn">
             Get Started Free <ArrowRight size={22} />
           </Link>
