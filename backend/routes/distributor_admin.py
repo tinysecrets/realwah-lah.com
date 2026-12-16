@@ -12,6 +12,8 @@ GET    /api/admin/users               paginated user list (safe projection)
 PATCH  /api/admin/users/{id}          role + audited credit adjustments
 GET    /api/admin/transactions        unified money feed across all rails
 GET    /api/admin/stats               morning-glance distributor stats
+GET    /api/admin/manual-tasks        failed and pending transfer tasks
+POST   /api/admin/manual-tasks/{id}/retry
 
 All routes are admin-only. Money-moving routes are idempotent.
 """
@@ -30,6 +32,7 @@ from config.currency_config import MAX_PURCHASE_USD_PER_DAY, MIN_PURCHASE_USD
 from services.currency_service import CurrencyService
 from services.money_feed import VALID_KINDS as FEED_KINDS
 from services.money_feed import get_feed
+from services.self_distributor import list_tasks, retry_task
 
 logger = logging.getLogger(__name__)
 
@@ -338,6 +341,26 @@ def build_distributor_admin_router(db, get_admin_user) -> APIRouter:
                 "open_alerts": await _count("admin_alerts", {"status": "open"}),
             },
         }
+
+    @router.get("/admin/manual-tasks")
+    async def admin_manual_tasks(
+        request: Request,
+        status: Optional[str] = Query(default=None),
+        limit: int = Query(default=100, ge=1, le=500),
+    ):
+        await get_admin_user(request)
+        if status not in (None, "awaiting_send", "failed", "retrying", "done", "cancelled"):
+            raise HTTPException(status_code=400, detail="Invalid manual-task status")
+        tasks = await list_tasks(db, status=status, limit=limit)
+        return {"tasks": tasks, "total": len(tasks)}
+
+    @router.post("/admin/manual-tasks/{task_id}/retry")
+    async def admin_retry_manual_task(task_id: str, request: Request):
+        admin = await get_admin_user(request)
+        ok, message = await retry_task(db, task_id, admin.get("email", "admin"))
+        if not ok:
+            raise HTTPException(status_code=409, detail=message)
+        return {"ok": True, "message": message}
 
     return router
 

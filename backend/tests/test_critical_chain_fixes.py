@@ -4,7 +4,6 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
-from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -42,6 +41,9 @@ def _matches(doc: dict, query: dict) -> bool:
                     return False
                 if op == "$in" and actual not in value:
                     return False
+        elif isinstance(actual, list):
+            if expected not in actual:
+                return False
         elif actual != expected:
             return False
     return True
@@ -90,6 +92,8 @@ class Collection:
         return Result(inserted_id=stored["_id"])
 
     async def update_one(self, query, update, upsert=False):
+        if isinstance(update, list):
+            return Result(modified_count=1 if any(_matches(d, query) for d in self.docs) else 0)
         for doc in self.docs:
             if not _matches(doc, query):
                 continue
@@ -194,6 +198,29 @@ def test_giftcard_redeems_gc_in_usd_and_debits_exact_gc(giftcard_client):
     assert db.revenue_ledger.docs[0]["gross_usd"] == 5
 
 
+def test_giftcard_kyc_threshold_uses_usd_equivalent(giftcard_client):
+    client, _, user = giftcard_client
+    response = client.post("/api/giftcard/request", json={
+        "brand": "amazon",
+        "amount_credits": 50000,
+        "recipient_email": "player@example.com",
+    })
+    assert response.status_code == 402
+    assert user["game_credits"] == 1000
+
+
+def test_giftcard_brand_max_uses_credit_conversion(giftcard_client):
+    client, _, user = giftcard_client
+    response = client.post("/api/giftcard/request", json={
+        "brand": "spotify",
+        "amount_credits": 10001,
+        "recipient_email": "player@example.com",
+    })
+    assert response.status_code == 400
+    assert "10000 GC ($100)" in response.json()["detail"]
+    assert user["game_credits"] == 1000
+
+
 def test_giftcard_playthrough_gate_converts_locked_usd_to_gc(giftcard_client):
     client, _, user = giftcard_client
     user["game_credits"] = 1000
@@ -281,7 +308,7 @@ def test_settlement_retry_reuses_one_purchase_and_honors_bonus_failure(rail):
         await complete()
         completed_purchases = [
             purchase for purchase in db.sugar_token_purchases.docs
-            if purchase["payment_reference"] == deposit_id and purchase["status"] == "completed"
+            if purchase["deposit_id"] == deposit_id and purchase["status"] == "completed"
         ]
         assert len(db.sugar_token_purchases.docs) == 1
         assert len(completed_purchases) == 1
@@ -289,6 +316,177 @@ def test_settlement_retry_reuses_one_purchase_and_honors_bonus_failure(rail):
         assert fresh_user["sugar_tokens"] == expected_tokens
         assert fresh_user["game_credits"] == expected_tokens
         assert service.dispatches == [deposit_id]
+        assert len(db.bonus_credit_grants.docs) == 1
+
+    asyncio.run(scenario())
+
+
+def _insert_user(db, game_credits=1000):
+    from bson import ObjectId
+
+    user_id = ObjectId()
+    user = {
+        "_id": user_id,
+        "id": str(user_id),
+        "email": "transfer@example.com",
+        "game_username": "player-one",
+        "game_credits": game_credits,
+    }
+    db.users.docs.append(user)
+    return user
+
+
+def test_manual_transfer_holds_refunds_and_reholds_once():
+    from services import self_distributor
+
+    async def scenario():
+        db = DB()
+        user = _insert_user(db)
+        await self_distributor.set_mode(db, "manual")
+        await db.btc_deposits.insert_one({
+            "id": "manual-dep",
+            "user_id": str(user["_id"]),
+            "user_email": user["email"],
+            "platform": "Fire Kirin",
+            "pool_transfer_status": "pending",
+        })
+        service = CurrencyService(db)
+        await service._dispatch_platform_transfer("manual-dep", "tx-2", 500)
+        task = await db.distribution_tasks.find_one({"deposit_id": "manual-dep"})
+        assert task["status"] == "awaiting_send"
+        assert user["game_credits"] == 500
+
+        assert (await self_distributor.mark_failed(db, str(task["_id"]), "admin", "send failed"))[0]
+        assert user["game_credits"] == 1000
+        assert not (await self_distributor.mark_failed(
+            db, str(task["_id"]), "admin", "duplicate fail"
+        ))[0]
+        assert user["game_credits"] == 1000
+
+        assert (await self_distributor.retry_task(db, str(task["_id"]), "admin"))[0]
+        assert user["game_credits"] == 500
+        assert (await self_distributor.confirm_sent(db, str(task["_id"]), "admin"))[0]
+        assert user["game_credits"] == 500
+
+        second_hold = "cancel-hold"
+        assert await self_distributor.hold_local_transfer(
+            db, str(user["_id"]), second_hold, 200
+        )
+        cancel_id = await self_distributor.create_manual_task(
+            db, deposit_id="cancel-dep", user_id=str(user["_id"]),
+            user_email=user["email"], platform="Fire Kirin",
+            recipient_username="player-one", amount_credits=200,
+            hold_id=second_hold,
+        )
+        assert (await self_distributor.cancel_task(db, cancel_id, "admin"))[0]
+        assert user["game_credits"] == 500
+        assert not (await self_distributor.cancel_task(db, cancel_id, "admin"))[0]
+        assert user["game_credits"] == 500
+
+    asyncio.run(scenario())
+
+
+def test_auto_transfer_failure_is_queued_and_admin_can_retry(monkeypatch):
+    import routes.distributor_pool
+    from services import self_distributor
+    from routes.distributor_admin import build_distributor_admin_router
+
+    async def failed_transfer(*_args, **_kwargs):
+        return False, "proxy transfer failed: seat unavailable", {"attempt": 1}
+
+    async def scenario():
+        db = DB()
+        user = _insert_user(db, game_credits=1000)
+        await db.btc_deposits.insert_one({
+            "id": "auto-dep",
+            "user_id": str(user["_id"]),
+            "user_email": user["email"],
+            "platform": "Fire Kirin",
+            "pool_transfer_status": "pending",
+        })
+        service = CurrencyService(db)
+        monkeypatch.setattr(routes.distributor_pool, "execute_pool_transfer", failed_transfer)
+        await service._dispatch_platform_transfer("auto-dep", "tx-3", 500)
+        from services.currency_service import _TRANSFER_TASKS
+        if _TRANSFER_TASKS:
+            await asyncio.gather(*list(_TRANSFER_TASKS))
+
+        deposit = await db.btc_deposits.find_one({"id": "auto-dep"})
+        task = await db.distribution_tasks.find_one({"deposit_id": "auto-dep"})
+        assert deposit["pool_transfer_status"] == "retry_queued"
+        assert task["status"] == "failed"
+        assert task["attempts"] == 1
+        assert "seat unavailable" in task["error"]
+        assert user["game_credits"] == 1000
+
+        async def admin(_request):
+            return {"email": "admin@example.com"}
+
+        app = FastAPI()
+        app.include_router(build_distributor_admin_router(db, admin), prefix="/api")
+        client = TestClient(app)
+        listed = client.get("/api/admin/manual-tasks", params={"status": "failed"})
+        assert listed.status_code == 200
+        assert listed.json()["total"] == 1
+        assert listed.json()["tasks"][0]["error"] == task["error"]
+        retried = client.post(f"/api/admin/manual-tasks/{task['_id']}/retry")
+        assert retried.status_code == 200, retried.text
+        assert user["game_credits"] == 500
+        assert (await db.distribution_tasks.find_one({"deposit_id": "auto-dep"}))["status"] == "awaiting_send"
+        assert (await db.btc_deposits.find_one({"id": "auto-dep"}))["pool_transfer_status"] == "awaiting_manual_send"
+        assert (await self_distributor.confirm_sent(
+            db, str(task["_id"]), "admin@example.com"
+        ))[0]
+        assert user["game_credits"] == 500
+
+    asyncio.run(scenario())
+
+
+def test_failed_no_username_never_holds_local_credits():
+    async def scenario():
+        db = DB()
+        from bson import ObjectId
+
+        user_id = ObjectId()
+        await db.users.insert_one({
+            "_id": user_id,
+            "game_credits": 500,
+            "email": "no-name@example.com",
+        })
+        await db.btc_deposits.insert_one({
+            "id": "no-name-dep",
+            "user_id": str(user_id),
+            "platform": "Fire Kirin",
+            "pool_transfer_status": "pending",
+        })
+        await CurrencyService(db)._dispatch_platform_transfer("no-name-dep", "tx-4", 500)
+        deposit = await db.btc_deposits.find_one({"id": "no-name-dep"})
+        user = await db.users.find_one({"_id": user_id})
+        assert deposit["pool_transfer_status"] == "failed_no_username"
+        assert user["game_credits"] == 500
+        assert db.distribution_tasks.docs == []
+
+    asyncio.run(scenario())
+
+
+def test_bonus_grant_is_idempotent_by_source_purchase():
+    from bson import ObjectId
+    from models.currency_models import BonusGrantType
+
+    async def scenario():
+        db = DB()
+        user_id = ObjectId()
+        await db.users.insert_one({"_id": user_id, "game_credits": 0})
+        service = CurrencyService(db)
+        for _ in range(2):
+            ok, _, _ = await service.grant_bonus_credits(
+                str(user_id), "bonus@example.com", 200,
+                BonusGrantType.PURCHASE_BONUS,
+                source_purchase_id="purchase-1",
+            )
+            assert ok
+        user = await db.users.find_one({"_id": user_id})
+        assert user["game_credits"] == 200
         assert len(db.bonus_credit_grants.docs) == 1
 
     asyncio.run(scenario())

@@ -283,7 +283,7 @@ class TestReconcile:
 
         me = run(db.users.find_one({"_id": user["_id"]}))
         assert me["sugar_tokens"] == 2200   # NET credited, not gross
-        assert me["game_credits"] == 2200
+        assert me["game_credits"] == 0  # debited locally when the manual task is queued
         task = run(db.distribution_tasks.find_one({"deposit_id": j["deposit_id"]}))
         assert task["recipient_username"] == "sugarab123"
         assert task["amount_credits"] == 2200
@@ -487,6 +487,8 @@ class TestDenomination:
 class TestQueueLifecycle:
     def _task(self, db, **over):
         async def go():
+            if not await db.users.find_one({"_id": "u1"}):
+                await db.users.insert_one({"_id": "u1", "game_credits": 500})
             await db.btc_deposits.insert_one({
                 "id": over.get("deposit_id", "dep-1"), "platform": "fire_kirin",
                 "user_id": "u1", "pool_transfer_status": "awaiting_manual_send"})

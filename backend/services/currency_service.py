@@ -36,6 +36,18 @@ logger = logging.getLogger(__name__)
 # truncate the transfer, leaving the deposit stuck in "in_progress" forever.
 _TRANSFER_TASKS: set = set()
 
+
+def _transfer_task_done(task) -> None:
+    _TRANSFER_TASKS.discard(task)
+    if not task.cancelled():
+        error = task.exception()
+        if error:
+            logger.error(
+                "Background platform transfer task failed: %s",
+                error,
+                exc_info=(type(error), error, error.__traceback__),
+            )
+
 # Durable settlement state machine for BTC deposits. `settlement_stage` on a
 # btc_deposits row advances monotonically through these stages. The coarse
 # `status` field (pending/settling/completed) is derived and maintained in
@@ -144,9 +156,13 @@ class CurrencyService:
         completed_at: str,
     ) -> Tuple[bool, str, Optional[str]]:
         """Complete the existing pending purchase and credit its tokens once."""
-        purchase = await self.db.sugar_token_purchases.find_one(
-            {"payment_reference": deposit_id}
-        )
+        purchase_query = {
+            "$or": [
+                {"deposit_id": deposit_id},
+                {"payment_reference": deposit_id},
+            ]
+        }
+        purchase = await self.db.sugar_token_purchases.find_one(purchase_query)
         if not purchase:
             return False, "Pending sugar-token purchase not found", None
 
@@ -159,14 +175,20 @@ class CurrencyService:
                 {"id": purchase_id, "status": "pending"},
                 {"$set": {
                     "status": "completed",
+                    "deposit_id": deposit_id,
+                    "payment_reference": payment_reference,
                     "settled_payment_reference": payment_reference,
                     "completed_at": completed_at,
                 }},
             )
             if result.modified_count == 0:
                 purchase = await self.db.sugar_token_purchases.find_one(
-                    {"payment_reference": deposit_id, "status": "completed"}
+                    {"deposit_id": deposit_id, "status": "completed"}
                 )
+                if not purchase:
+                    purchase = await self.db.sugar_token_purchases.find_one(
+                        {"payment_reference": deposit_id, "status": "completed"}
+                    )
                 if not purchase:
                     return False, "Pending sugar-token purchase was already claimed", None
 
@@ -457,6 +479,7 @@ class CurrencyService:
                 "sugar_tokens": sugar_tokens,
                 "purchase_type": PurchaseType.BITCOIN.value,
                 "payment_reference": deposit_id,
+                "deposit_id": deposit_id,
                 "status": "pending",
                 "created_at": now.isoformat(),
                 "completed_at": None,
@@ -554,6 +577,10 @@ class CurrencyService:
                     metadata={"btc_deposit_id": deposit_id, "tx_hash": tx_hash, "purchase_amount_usd": amount_usd},
                 )
             except Exception as exc:  # noqa: BLE001 — bonus failure is retryable
+                logger.critical(
+                    "BTC deposit bonus grant raised deposit=%s purchase=%s: %s",
+                    deposit_id, purchase_id, exc, exc_info=True,
+                )
                 await self._advance_settlement_stage(
                     deposit_id, "RETRYABLE_FAILURE",
                     expected_prior="LEDGER_COMMITTED",
@@ -727,6 +754,7 @@ class CurrencyService:
             "sugar_tokens": sugar_tokens,
             "purchase_type": PurchaseType.MANUAL_ADMIN.value,
             "payment_reference": deposit_id,
+            "deposit_id": deposit_id,
             "status": "pending",
             "created_at": now.isoformat(),
             "completed_at": None,
@@ -788,7 +816,7 @@ class CurrencyService:
             purchase_success, purchase_msg, purchase_id = await self._commit_deposit_purchase(
                 deposit_id=deposit_id,
                 user_id=user_id,
-                payment_reference=receipt,
+                payment_reference=deposit_id,
                 completed_at=now.isoformat(),
             )
             if not purchase_success:
@@ -815,6 +843,10 @@ class CurrencyService:
                               "purchase_amount_usd": net_usd},
                 )
             except Exception as exc:  # noqa: BLE001 — bonus failure is retryable
+                logger.critical(
+                    "Manual deposit bonus grant raised deposit=%s purchase=%s: %s",
+                    deposit_id, purchase_id, exc, exc_info=True,
+                )
                 await self._advance_settlement_stage(
                     deposit_id, "RETRYABLE_FAILURE", collection="manual_deposits",
                     expected_prior="LEDGER_COMMITTED",
@@ -908,7 +940,9 @@ class CurrencyService:
                     {"$set": {"pool_transfer_status": "skipped_no_platform"}},
                 )
                 return
-            if deposit.get("pool_transfer_status") in ("in_progress", "done", "failed"):
+            if deposit.get("pool_transfer_status") in (
+                "in_progress", "done", "failed", "retry_queued", "awaiting_manual_send",
+            ):
                 return
 
             user_id = deposit.get("user_id")
@@ -926,9 +960,14 @@ class CurrencyService:
             # dispatch boundary — everything downstream of this point speaks
             # platform dollars, everything upstream speaks credits.
             from config.currency_config import credits_to_platform_amount
-            from services.self_distributor import get_mode, create_manual_task
+            from services.self_distributor import (
+                create_manual_task,
+                get_mode,
+                hold_local_transfer,
+            )
 
             platform_amount = credits_to_platform_amount(amount)
+            hold_id = f"{deposit_id}:{uuid4().hex}"
 
             # Self-Distributor mode: don't hit the automated proxy pool. Queue a
             # manual task ("send $22.00 to this username") for the operator, who
@@ -945,22 +984,46 @@ class CurrencyService:
                 )
                 if claimed.modified_count == 0:
                     return
-                task_id = await create_manual_task(
-                    self.db,
-                    deposit_id=deposit_id,
-                    user_id=user_id,
-                    user_email=(user or {}).get("email", ""),
-                    platform=platform,
-                    recipient_username=recipient,
-                    amount_credits=amount,
-                    platform_amount=platform_amount,
-                    tx_hash=tx_hash,
-                    game_id=deposit.get("game_id"),
-                )
-                await col.update_one(
-                    {"id": deposit_id},
-                    {"$set": {"distribution_task_id": task_id}},
-                )
+                held = await hold_local_transfer(self.db, user_id, hold_id, amount)
+                if not held:
+                    await self._queue_failed_platform_transfer(
+                        deposit, deposit_id, user_id, recipient, platform,
+                        amount, platform_amount, tx_hash, collection,
+                        "Insufficient local Game Credits to hold transfer",
+                        attempts=0,
+                    )
+                    return
+                await col.update_one({"id": deposit_id}, {"$set": {
+                    "local_transfer_hold_id": hold_id,
+                    "local_transfer_hold_status": "held",
+                }})
+                try:
+                    task_id = await create_manual_task(
+                        self.db,
+                        deposit_id=deposit_id,
+                        user_id=user_id,
+                        user_email=(user or {}).get("email", ""),
+                        platform=platform,
+                        recipient_username=recipient,
+                        amount_credits=amount,
+                        platform_amount=platform_amount,
+                        tx_hash=tx_hash,
+                        game_id=deposit.get("game_id"),
+                        hold_id=hold_id,
+                    )
+                except Exception:
+                    from services.self_distributor import refund_local_transfer
+                    await refund_local_transfer(self.db, user_id, hold_id, amount)
+                    await col.update_one({"id": deposit_id}, {"$set": {
+                        "pool_transfer_status": "failed",
+                        "pool_transfer_message": "Failed to create manual transfer task",
+                        "local_transfer_hold_status": "refunded",
+                    }})
+                    logger.exception("Could not queue manual transfer for deposit %s", deposit_id)
+                    return
+                await col.update_one({"id": deposit_id}, {"$set": {
+                    "distribution_task_id": task_id,
+                }})
                 logger.info(
                     "manual-distributor queued: deposit=%s platform=%s recipient=%s "
                     "credits=%s platform_amount=%s",
@@ -979,6 +1042,20 @@ class CurrencyService:
             if claimed.modified_count == 0:
                 return
 
+            held = await hold_local_transfer(self.db, user_id, hold_id, amount)
+            if not held:
+                await self._queue_failed_platform_transfer(
+                    deposit, deposit_id, user_id, recipient, platform,
+                    amount, platform_amount, tx_hash, collection,
+                    "Insufficient local Game Credits to hold transfer",
+                    attempts=0,
+                )
+                return
+            await col.update_one({"id": deposit_id}, {"$set": {
+                "local_transfer_hold_id": hold_id,
+                "local_transfer_hold_status": "held",
+            }})
+
             # Run in the background so the webhook never blocks on a 20-45s
             # Playwright/HTTP proxy transfer. Errors are recorded on the deposit
             # for admin retry rather than crashing the request.
@@ -994,39 +1071,113 @@ class CurrencyService:
                     amount_credits=amount,
                     tx_hash=tx_hash,
                     collection=collection,
+                    hold_id=hold_id,
                 )
             )
             _TRANSFER_TASKS.add(task)
-            task.add_done_callback(_TRANSFER_TASKS.discard)
+            task.add_done_callback(_transfer_task_done)
         except Exception as e:
-            logger.error(f"Platform transfer dispatch error: {e}")
+            logger.exception("Platform transfer dispatch error for deposit %s: %s", deposit_id, e)
+
+    async def _queue_failed_platform_transfer(
+        self, deposit, deposit_id, user_id, recipient, platform,
+        amount_credits, platform_amount, tx_hash, collection, error, *, attempts,
+        hold_id=None, detail=None,
+    ):
+        hold_status = "not_held"
+        if hold_id:
+            from services.self_distributor import refund_local_transfer
+            refunded = await refund_local_transfer(
+                self.db, user_id, hold_id, amount_credits
+            )
+            hold_status = "refunded" if refunded else "refund_failed"
+            if not refunded:
+                logger.critical(
+                    "Automatic transfer failure could not refund local hold "
+                    "deposit=%s hold=%s", deposit_id, hold_id,
+                )
+        from services.self_distributor import create_manual_task
+
+        task_id = await create_manual_task(
+            self.db,
+            deposit_id=deposit_id,
+            user_id=user_id,
+            user_email=deposit.get("user_email", ""),
+            platform=platform,
+            recipient_username=recipient,
+            amount_credits=amount_credits,
+            platform_amount=platform_amount,
+            tx_hash=tx_hash,
+            game_id=deposit.get("game_id"),
+            status="failed",
+            hold_id=hold_id,
+            error=error,
+            attempts=attempts,
+        )
+        await self.db.distribution_tasks.update_one(
+            {"deposit_id": deposit_id},
+            {"$set": {"local_hold_status": hold_status}},
+        )
+        await self.db[collection].update_one(
+            {"id": deposit_id},
+            {"$set": {
+                "pool_transfer_status": "retry_queued",
+                "pool_transfer_message": error,
+                "pool_transfer_detail": detail or {"error": error},
+                "pool_transfer_attempts": attempts,
+                "pool_transfer_tx_hash": tx_hash,
+                "pool_transfer_completed_at": datetime.now(timezone.utc).isoformat(),
+                "distribution_task_id": task_id,
+                "local_transfer_hold_status": hold_status,
+            }},
+        )
+        logger.error(
+            "Platform transfer queued for manual retry deposit=%s task=%s attempts=%s error=%s",
+            deposit_id, task_id, attempts, error,
+        )
 
     async def _run_platform_transfer(
         self, deposit_id: str, user_id: str, recipient: str, platform: str,
         amount: float, tx_hash: str, collection: str = "btc_deposits",
         amount_credits: Optional[float] = None,
+        hold_id: Optional[str] = None,
     ):
         from routes.distributor_pool import execute_pool_transfer
 
-        ok, msg, detail = await execute_pool_transfer(
-            self.db,
-            recipient_username=recipient,
-            amount=amount,
-            platform=platform,
-            user_id=user_id,
-            amount_credits=amount_credits,
-        )
-        status = "done" if ok else "failed"
-        await self.db[collection].update_one(
-            {"id": deposit_id},
-            {"$set": {
-                "pool_transfer_status": status,
-                "pool_transfer_message": msg,
-                "pool_transfer_detail": detail,
-                "pool_transfer_tx_hash": tx_hash,
-                "pool_transfer_completed_at": datetime.now(timezone.utc).isoformat(),
-            }},
-        )
+        try:
+            ok, msg, detail = await execute_pool_transfer(
+                self.db,
+                recipient_username=recipient,
+                amount=amount,
+                platform=platform,
+                user_id=user_id,
+                amount_credits=amount_credits,
+            )
+        except Exception as exc:
+            logger.exception("Platform transfer runner crashed for deposit %s", deposit_id)
+            ok, msg, detail = False, f"Platform transfer crashed: {exc}", {"error": str(exc)}
+        if ok:
+            await self.db[collection].update_one(
+                {"id": deposit_id},
+                {"$set": {
+                    "pool_transfer_status": "done",
+                    "pool_transfer_message": msg,
+                    "pool_transfer_detail": detail,
+                    "pool_transfer_tx_hash": tx_hash,
+                    "pool_transfer_completed_at": datetime.now(timezone.utc).isoformat(),
+                    "local_transfer_hold_status": "consumed",
+                }},
+            )
+        else:
+            deposit = await self.db[collection].find_one({"id": deposit_id}) or {}
+            await self._queue_failed_platform_transfer(
+                deposit, deposit_id, user_id, recipient, platform,
+                amount_credits if amount_credits is not None else amount,
+                amount, tx_hash, collection, msg,
+                attempts=int(deposit.get("pool_transfer_attempts") or 0) + 1,
+                hold_id=hold_id,
+                detail=detail,
+            )
         logger.info(
             f"[pool:transfer] deposit={deposit_id} platform={platform} "
             f"recipient={recipient} ok={ok} msg={msg}"
