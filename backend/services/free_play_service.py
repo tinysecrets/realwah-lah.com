@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException
 
 from config.currency_config import (
-    CREDITS_PER_DOLLAR,
+    CREDITS_TO_USD_RATIO,
     FREE_PLAY_AMOUNT_USD,
     FREE_PLAY_CREDITS,
     FREE_PLAY_MIN_DEPOSIT_USD,
@@ -143,7 +143,7 @@ def redemption_gate(user):
     """
     game_credits = float(user.get("game_credits") or 0)
     playthrough = float(user.get("playthrough_balance") or 0)
-    locked = min(game_credits, playthrough / CREDITS_PER_DOLLAR) if playthrough > 0 else 0
+    locked = min(game_credits, playthrough / CREDITS_TO_USD_RATIO) if playthrough > 0 else 0
     redeemable = max(0.0, round(game_credits - locked, 2))
     cap_remaining = None
     if user.get("free_play_claimed_at") and playthrough <= 0 and not user.get("free_play_cap_settled"):

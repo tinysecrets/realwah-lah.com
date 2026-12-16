@@ -40,6 +40,7 @@ STATUS_AWAITING = "awaiting_send"
 STATUS_DONE = "done"
 STATUS_FAILED = "failed"
 STATUS_CANCELLED = "cancelled"
+STATUS_RETRYING = "retrying"
 
 # Deposits live in one of two collections depending on the rail; distribution
 # tasks point at either. Status writes touch whichever holds the deposit.
@@ -60,6 +61,71 @@ def _coll(db, name: str):
         return db[name]
     except Exception:
         return getattr(db, name, None)
+
+
+def _user_query_id(user_id: str):
+    from bson import ObjectId
+
+    try:
+        return ObjectId(user_id)
+    except Exception:
+        return user_id
+
+
+async def hold_local_transfer(db, user_id: str, hold_id: str, amount_credits: float) -> bool:
+    """Atomically move local credits out of the spendable wallet once per attempt."""
+    amount = float(amount_credits or 0)
+    user_key = _user_query_id(user_id)
+    existing = await db.users.find_one({"_id": user_key})
+    if not existing:
+        return False
+    if hold_id in (existing.get("platform_transfer_hold_ids") or []):
+        return True
+
+    result = await db.users.update_one(
+        {
+            "_id": user_key,
+            "game_credits": {"$gte": amount},
+            "platform_transfer_hold_ids": {"$ne": hold_id},
+        },
+        {
+            "$inc": {"game_credits": -amount},
+            "$addToSet": {"platform_transfer_hold_ids": hold_id},
+        },
+    )
+    if result.modified_count:
+        return True
+    existing = await db.users.find_one({"_id": user_key})
+    return hold_id in (existing or {}).get("platform_transfer_hold_ids", [])
+
+
+async def refund_local_transfer(db, user_id: str, hold_id: Optional[str], amount_credits: float) -> bool:
+    """Refund a held transfer exactly once; a later retry receives a new hold id."""
+    if not user_id or not hold_id:
+        return False
+    amount = float(amount_credits or 0)
+    user_key = _user_query_id(user_id)
+    existing = await db.users.find_one({"_id": user_key})
+    if not existing:
+        return False
+    if hold_id in (existing.get("platform_transfer_refund_ids") or []):
+        return True
+
+    result = await db.users.update_one(
+        {
+            "_id": user_key,
+            "platform_transfer_hold_ids": hold_id,
+            "platform_transfer_refund_ids": {"$ne": hold_id},
+        },
+        {
+            "$inc": {"game_credits": amount},
+            "$addToSet": {"platform_transfer_refund_ids": hold_id},
+        },
+    )
+    if result.modified_count:
+        return True
+    existing = await db.users.find_one({"_id": user_key})
+    return hold_id in (existing or {}).get("platform_transfer_refund_ids", [])
 
 
 async def _touch_deposit_transfer(db, deposit_id: str, update: dict) -> None:
@@ -145,6 +211,10 @@ async def create_manual_task(
     platform_amount: Optional[float] = None,
     tx_hash: Optional[str] = None,
     game_id: Optional[str] = None,
+    status: str = STATUS_AWAITING,
+    hold_id: Optional[str] = None,
+    error: str = "",
+    attempts: int = 0,
 ) -> str:
     """Queue a manual-distribution task. Returns the task id.
 
@@ -176,7 +246,11 @@ async def create_manual_task(
         "platform_amount": float(platform_amount),
         "platform_unit": "USD",
         "tx_hash": tx_hash,
-        "status": STATUS_AWAITING,
+        "status": status,
+        "local_hold_id": hold_id,
+        "local_hold_status": "held" if hold_id else "not_held",
+        "error": error,
+        "attempts": int(attempts),
         "created_at": now,
         "updated_at": now,
     }
@@ -218,6 +292,9 @@ def _task_view(doc: Dict[str, Any]) -> Dict[str, Any]:
         "amount_credits": doc.get("amount_credits"),
         "tx_hash": doc.get("tx_hash"),
         "status": doc.get("status"),
+        "error": doc.get("error") or doc.get("failed_reason") or "",
+        "attempts": int(doc.get("attempts") or 0),
+        "local_hold_status": doc.get("local_hold_status", "not_held"),
         "created_at": doc.get("created_at"),
         "sent_at": doc.get("sent_at"),
         "note": doc.get("note"),
@@ -288,8 +365,13 @@ async def confirm_sent(
         "pool_transfer_status": "done",
         "pool_transfer_message": f"Sent by {admin_email} (self-distributor)",
         "pool_transfer_completed_at": now,
+        "local_transfer_hold_status": "consumed",
         "self_distributor": {"task_id": task_id, "confirmed_by": admin_email},
     })
+    await db.distribution_tasks.update_one(
+        {"_id": doc["_id"], "status": STATUS_DONE},
+        {"$set": {"local_hold_status": "consumed"}},
+    )
 
     try:
         user_id = doc.get("user_id")
@@ -335,12 +417,32 @@ async def mark_failed(db, task_id: str, admin_email: str, reason: str = "") -> T
     if result.modified_count == 0:
         return False, "Task was already processed"
 
+    hold_id = doc.get("local_hold_id")
+    if hold_id:
+        refunded = await refund_local_transfer(
+            db, doc.get("user_id"), hold_id, doc.get("amount_credits") or 0
+        )
+        if not refunded:
+            logger.critical(
+                "Local transfer refund failed task=%s deposit=%s hold=%s",
+                task_id, doc.get("deposit_id"), hold_id,
+            )
+        await db.distribution_tasks.update_one(
+            {"_id": doc["_id"], "status": STATUS_FAILED},
+            {"$set": {"local_hold_status": "refunded" if refunded else "refund_failed"}},
+        )
+
     deposit_id = doc.get("deposit_id")
     await _touch_deposit_transfer(db, deposit_id, {
         "pool_transfer_status": "failed",
         "pool_transfer_message": f"Self-distributor failed: {reason or 'see task'}",
         "pool_transfer_completed_at": now,
+        "local_transfer_hold_status": "refunded" if hold_id else "not_held",
     })
+    await db.distribution_tasks.update_one(
+        {"_id": doc["_id"], "status": STATUS_FAILED},
+        {"$inc": {"attempts": 1}},
+    )
     return True, "Task marked failed."
 
 
@@ -353,18 +455,52 @@ async def retry_task(db, task_id: str, admin_email: str) -> Tuple[bool, str]:
     doc = await _find_task(db, task_id)
     if not doc:
         return False, "Task not found"
-    if doc.get("status") != STATUS_FAILED:
-        return False, f"Only failed tasks can be retried (task is {doc.get('status')})"
+    status = doc.get("status")
+    if status not in (STATUS_FAILED, STATUS_RETRYING):
+        return False, f"Only failed tasks can be retried (task is {status})"
 
     now = datetime.now(timezone.utc).isoformat()
+    hold_id = doc.get("retry_hold_id") if status == STATUS_RETRYING else uuid4().hex
+    if status == STATUS_FAILED:
+        result = await db.distribution_tasks.update_one(
+            {"_id": doc["_id"], "status": STATUS_FAILED},
+            {"$set": {
+                "status": STATUS_RETRYING,
+                "retry_hold_id": hold_id,
+                "retried_by": admin_email,
+                "retried_at": now,
+                "updated_at": now,
+            }},
+        )
+        if result.modified_count == 0:
+            return False, "Task was already processed"
+
+    held = await hold_local_transfer(
+        db, doc.get("user_id"), hold_id, doc.get("amount_credits") or 0
+    )
+    if not held:
+        await db.distribution_tasks.update_one(
+            {"_id": doc["_id"], "status": STATUS_RETRYING},
+            {"$set": {
+                "status": STATUS_FAILED,
+                "error": "Insufficient local Game Credits to re-queue transfer",
+                "failed_reason": "Insufficient local Game Credits to re-queue transfer",
+                "retry_hold_id": None,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }},
+        )
+        return False, "Insufficient local Game Credits to re-queue transfer"
+
     result = await db.distribution_tasks.update_one(
-        {"_id": doc["_id"], "status": STATUS_FAILED},
+        {"_id": doc["_id"], "status": STATUS_RETRYING},
         {"$set": {
             "status": STATUS_AWAITING,
+            "local_hold_id": hold_id,
+            "local_hold_status": "held",
             "failed_reason": "",
-            "retried_by": admin_email,
-            "retried_at": now,
-            "updated_at": now,
+            "error": "",
+            "retry_hold_id": None,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
         }},
     )
     if result.modified_count == 0:
@@ -372,13 +508,15 @@ async def retry_task(db, task_id: str, admin_email: str) -> Tuple[bool, str]:
     await _touch_deposit_transfer(db, doc.get("deposit_id"), {
         "pool_transfer_status": "awaiting_manual_send",
         "pool_transfer_message": f"Re-queued by {admin_email}",
+        "local_transfer_hold_id": hold_id,
+        "local_transfer_hold_status": "held",
     })
     logger.info("self-distributor retried: task=%s by=%s", task_id, admin_email)
     return True, "Task re-queued for sending."
 
 
 async def cancel_task(db, task_id: str, admin_email: str, reason: str = "") -> Tuple[bool, str]:
-    """Terminal-cancel an awaiting or failed task (no credits move).
+    """Terminal-cancel an awaiting or failed task and refund any local hold.
 
     Used for duplicates and operator error. Terminal on purpose: if the
     credits DO still need sending, reconcile a fresh deposit instead of
@@ -403,10 +541,26 @@ async def cancel_task(db, task_id: str, admin_email: str, reason: str = "") -> T
     )
     if result.modified_count == 0:
         return False, "Task was already processed"
+    hold_id = doc.get("local_hold_id")
+    refunded = True
+    if hold_id:
+        refunded = await refund_local_transfer(
+            db, doc.get("user_id"), hold_id, doc.get("amount_credits") or 0
+        )
+        if not refunded:
+            logger.critical(
+                "Local transfer refund failed on cancellation task=%s deposit=%s hold=%s",
+                task_id, doc.get("deposit_id"), hold_id,
+            )
+        await db.distribution_tasks.update_one(
+            {"_id": doc["_id"], "status": STATUS_CANCELLED},
+            {"$set": {"local_hold_status": "refunded" if refunded else "refund_failed"}},
+        )
     await _touch_deposit_transfer(db, doc.get("deposit_id"), {
         "pool_transfer_status": "cancelled",
         "pool_transfer_message": f"Cancelled by {admin_email}: {reason or 'see task'}",
         "pool_transfer_completed_at": now,
+        "local_transfer_hold_status": "refunded" if hold_id and refunded else "not_held",
     })
     logger.info("self-distributor cancelled: task=%s by=%s", task_id, admin_email)
     return True, "Task cancelled."

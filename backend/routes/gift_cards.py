@@ -39,7 +39,7 @@ SUPPORTED_BRANDS = {
 
 class GiftCardRequestIn(BaseModel):
     brand: str
-    amount_credits: conint(gt=0)                    # credits 1:1 USD
+    amount_credits: conint(gt=0)                    # 100 Game Credits = $1 USD
     recipient_email: EmailStr
     game_id: Optional[str] = None                   # which game platform credits are pulled from
 
@@ -63,11 +63,21 @@ def build_giftcard_router(db, get_current_user, get_admin_user):
         from services.revenue import get_rates
         rates = await get_rates(db)
         return {
-            "brands": [{"id": k, **v} for k, v in SUPPORTED_BRANDS.items()],
+            "brands": [
+                {
+                    "id": k,
+                    **v,
+                    "min_usd": v["min"],
+                    "max_usd": v["max"],
+                    "min_credits": v["min"] * 100,
+                    "max_credits": v["max"] * 100,
+                }
+                for k, v in SUPPORTED_BRANDS.items()
+            ],
             "fee_rate": rates["giftcard"],
             "fee_disclosure": (
                 f"A {int(rates['giftcard']*100)}% processing fee is applied to gift card "
-                f"redemptions. Example: redeeming 25 credits delivers a "
+                f"redemptions. Example: redeeming 2,500 GC ($25) delivers a "
                 f"${round(25 * (1 - rates['giftcard']), 2)} gift card."
             ),
         }
@@ -83,16 +93,26 @@ def build_giftcard_router(db, get_current_user, get_admin_user):
         if not brand_cfg:
             raise HTTPException(status_code=400, detail=f"Unsupported brand. Pick: {', '.join(SUPPORTED_BRANDS)}")
 
+        from config.currency_config import CREDITS_TO_USD_RATIO
         amount = int(payload.amount_credits)
-        if amount < brand_cfg["min"]:
-            raise HTTPException(status_code=400, detail=f"Minimum for {brand_cfg['label']} is ${brand_cfg['min']}")
-        if amount > brand_cfg["max"]:
-            raise HTTPException(status_code=400, detail=f"Maximum for {brand_cfg['label']} is ${brand_cfg['max']}")
+        amount_usd = amount / CREDITS_TO_USD_RATIO
+        min_credits = brand_cfg["min"] * CREDITS_TO_USD_RATIO
+        max_credits = brand_cfg["max"] * CREDITS_TO_USD_RATIO
+        if amount < min_credits:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Minimum for {brand_cfg['label']} is {min_credits} GC (${brand_cfg['min']}).",
+            )
+        if amount > max_credits:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Maximum for {brand_cfg['label']} is {max_credits} GC (${brand_cfg['max']}).",
+            )
 
         # Compliance check — same thresholds as BTC path.
         # KYC-basic required at >= $500 cumulative (per-card max is already $500).
         KYC_THRESHOLD = int(os.environ.get("KYC_BASIC_THRESHOLD_USD", "500"))
-        if amount >= KYC_THRESHOLD:
+        if amount_usd >= KYC_THRESHOLD:
             kyc_tier = (user.get("kyc", {}) or {}).get("tier")
             if kyc_tier != "basic" and kyc_tier != "enhanced":
                 raise HTTPException(
@@ -114,20 +134,27 @@ def build_giftcard_router(db, get_current_user, get_admin_user):
             
         # Playthrough check: Cannot redeem credits that are locked by a playthrough requirement
         from services.free_play_service import redemption_gate
-        gate = redemption_gate(user)
+        # The gate reports USD; the wallet and this request use internal GC.
+        gate = redemption_gate({
+            **user,
+            "game_credits": float(user.get("game_credits") or 0) / CREDITS_TO_USD_RATIO,
+        })
         playthrough_bal = gate["playthrough_balance"]
-        locked_usd = gate["locked_usd"]
+        locked_credits = round(gate["locked_usd"] * CREDITS_TO_USD_RATIO)
         cap_remaining = gate["free_play_cap_remaining_usd"]
-        if gate["redeemable_usd"] < amount:
+        if gate["redeemable_usd"] < amount_usd:
             raise HTTPException(status_code=400, detail=f"Insufficient redeemable credits. Redeemable USD {gate['redeemable_usd']:.2f}. Remaining playthrough: {playthrough_bal:.0f} credits")
 
         res = await db.users.update_one(
-            {"_id": uid_q, "game_credits": {"$gte": amount + locked_usd}},
-            {"$inc": {"game_credits": -amount, **({"free_play_redeemed_usd": amount} if cap_remaining is not None else {})}},
+            {"_id": uid_q, "game_credits": {"$gte": amount + locked_credits}},
+            {"$inc": {
+                "game_credits": -amount,
+                **({"free_play_redeemed_usd": amount_usd} if cap_remaining is not None else {}),
+            }},
         )
         if res.modified_count == 0:
             raise HTTPException(status_code=400, detail="Insufficient game credits.")
-        if cap_remaining is not None and amount >= cap_remaining:
+        if cap_remaining is not None and amount_usd >= cap_remaining:
             await db.users.update_one({"_id": uid_q}, {"$set": {"free_play_cap_settled": True}})
 
         # ---------- HOUSE FEE ----------
@@ -135,7 +162,7 @@ def build_giftcard_router(db, get_current_user, get_admin_user):
         # `net_usd` and keep `fee_usd` as house revenue.
         from services.revenue import get_rates, apply_fee, record_revenue
         rates = await get_rates(db)
-        split = apply_fee(amount, rates["giftcard"])
+        split = apply_fee(amount_usd, rates["giftcard"])
         net_usd = split["net_usd"]
         fee_usd = split["fee_usd"]
 
@@ -149,7 +176,7 @@ def build_giftcard_router(db, get_current_user, get_admin_user):
             "brand_label": brand_cfg["label"],
             "amount_usd": net_usd,                       # ← amount the player actually receives
             "amount_credits": amount,                    # ← credits debited
-            "gross_usd": amount,                         # for ledger reconciliation
+            "gross_usd": amount_usd,                     # for ledger reconciliation
             "fee_usd": fee_usd,
             "fee_rate": rates["giftcard"],
             "recipient_email": payload.recipient_email,
@@ -168,7 +195,7 @@ def build_giftcard_router(db, get_current_user, get_admin_user):
             db,
             kind="giftcard",
             user_id=str(uid),
-            gross_usd=amount,
+            gross_usd=amount_usd,
             fee_usd=fee_usd,
             net_usd=net_usd,
             rate=rates["giftcard"],
@@ -182,7 +209,7 @@ def build_giftcard_router(db, get_current_user, get_admin_user):
             await db.aml_events.insert_one({
                 "event": "giftcard_request",
                 "user_id": str(uid),
-                "amount_usd": amount,
+                "amount_usd": amount_usd,
                 "brand": payload.brand,
                 "created_at": now,
             })
@@ -194,7 +221,7 @@ def build_giftcard_router(db, get_current_user, get_admin_user):
             "id": str(uuid.uuid4()),
             "type": "gift_card_pending",
             "severity": "info",
-            "title": f"{brand_cfg['label']} ${amount} gift card requested",
+            "title": f"{brand_cfg['label']} ${amount_usd:g} gift card requested",
             "message": f"{user.get('email')} → {payload.recipient_email}",
             "resolved": False,
             "ref_id": rid,
