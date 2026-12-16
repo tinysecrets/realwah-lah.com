@@ -1043,7 +1043,7 @@ const RedeemTab = ({ games }) => {
         }
         await axios.post(`${API}/giftcard/request`, {
           brand: giftCardBrand,
-          amount_credits: parseInt(amount, 10),
+          amount_credits: Math.round(parseFloat(amount) * 100),
           recipient_email: email,
           game_id: selectedGame,
         });
@@ -1169,7 +1169,7 @@ const RedeemTab = ({ games }) => {
           )}
 
           <div className="form-section">
-            <label>Bonus to Redeem</label>
+            <label>Bonus to Redeem (USD; 100 GC = $1)</label>
             <div className="input-with-icon">
               <DollarSign size={20} />
               <input
