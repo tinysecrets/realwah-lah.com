@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from services import feature_flags, revenue  # noqa: E402
+from services.currency_service import CurrencyService  # noqa: E402
 from routes.gift_cards import build_giftcard_router  # noqa: E402
 
 
@@ -33,7 +34,9 @@ def _matches(doc: dict, query: dict) -> bool:
             for op, value in expected.items():
                 if op == "$gte" and (actual is None or actual < value):
                     return False
-                if op == "$ne" and actual == value:
+                if op == "$ne" and (
+                    actual == value or isinstance(actual, list) and value in actual
+                ):
                     return False
                 if op == "$exists" and ((key in doc) != value):
                     return False
@@ -94,6 +97,8 @@ class Collection:
                 doc[key] = value
             for key, value in (update.get("$inc") or {}).items():
                 doc[key] = (doc.get(key) or 0) + value
+            for key, value in (update.get("$push") or {}).items():
+                doc.setdefault(key, []).append(value)
             for key, value in (update.get("$addToSet") or {}).items():
                 if value not in doc.setdefault(key, []):
                     doc[key].append(value)
@@ -115,6 +120,12 @@ class DB:
         self.gift_card_redemptions = Collection()
         self.aml_events = Collection()
         self.admin_alerts = Collection()
+        self.btc_deposits = Collection()
+        self.manual_deposits = Collection()
+        self.sugar_token_purchases = Collection()
+        self.bonus_credit_grants = Collection()
+        self.distribution_settings = Collection()
+        self.distribution_tasks = Collection()
 
     def __getitem__(self, name):
         return getattr(self, name)
@@ -194,4 +205,91 @@ def test_giftcard_playthrough_gate_converts_locked_usd_to_gc(giftcard_client):
     })
     assert response.status_code == 400
     assert user["game_credits"] == 1000
+
+
+class RetryBonusCurrency(CurrencyService):
+    def __init__(self, db):
+        super().__init__(db)
+        self.grant_calls = 0
+        self.dispatches = []
+
+    async def grant_bonus_credits(self, *args, **kwargs):
+        self.grant_calls += 1
+        if self.grant_calls == 1:
+            return False, "simulated bonus ledger failure", None
+        return await super().grant_bonus_credits(*args, **kwargs)
+
+    async def _dispatch_platform_transfer(self, *args, **kwargs):
+        self.dispatches.append(args[0])
+
+
+@pytest.mark.parametrize("rail", ["btc", "manual"])
+def test_settlement_retry_reuses_one_purchase_and_honors_bonus_failure(rail):
+    from bson import ObjectId
+
+    async def scenario():
+        revenue._RATE_CACHE.clear()
+        db = DB()
+        user_oid = ObjectId()
+        user_id = str(user_oid)
+        user = {
+            "_id": user_oid,
+            "email": "settlement@example.com",
+            "sugar_tokens": 0,
+            "game_credits": 0,
+        }
+        await db.users.insert_one(user)
+        service = RetryBonusCurrency(db)
+
+        if rail == "btc":
+            ok, _, deposit_id = await service.create_pending_btc_purchase(
+                user_id=user_id,
+                user_email=user["email"],
+                amount_usd=10,
+                btc_address="bc1test",
+                btc_satoshis=1000,
+                btc_usd_rate=1000,
+            )
+            assert ok and deposit_id
+            complete = lambda: service.complete_btc_purchase(deposit_id, "tx-1")
+            deposits = db.btc_deposits
+            expected_tokens = 1000
+        else:
+            ok, _, deposit_id = await service.create_manual_deposit(
+                user_id=user_id,
+                user_email=user["email"],
+                amount_usd=10,
+                source="cashapp",
+                receipt="receipt-1",
+                admin_email="admin@example.com",
+                platform="Fire Kirin",
+            )
+            assert ok and deposit_id
+            complete = lambda: service.complete_manual_deposit(deposit_id)
+            deposits = db.manual_deposits
+            expected_tokens = 880
+
+        first_ok, first_msg = await complete()
+        assert not first_ok and "Bonus grant failed" in first_msg
+        failed = await deposits.find_one({"id": deposit_id})
+        assert failed["settlement_stage"] == "RETRYABLE_FAILURE"
+        assert failed.get("status") != "completed"
+        assert service.dispatches == []
+
+        second_ok, _ = await complete()
+        assert second_ok
+        await complete()
+        completed_purchases = [
+            purchase for purchase in db.sugar_token_purchases.docs
+            if purchase["payment_reference"] == deposit_id and purchase["status"] == "completed"
+        ]
+        assert len(db.sugar_token_purchases.docs) == 1
+        assert len(completed_purchases) == 1
+        fresh_user = await db.users.find_one({"_id": user_oid})
+        assert fresh_user["sugar_tokens"] == expected_tokens
+        assert fresh_user["game_credits"] == expected_tokens
+        assert service.dispatches == [deposit_id]
+        assert len(db.bonus_credit_grants.docs) == 1
+
+    asyncio.run(scenario())
 

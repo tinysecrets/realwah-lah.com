@@ -134,6 +134,57 @@ class CurrencyService:
         if res.modified_count == 0:
             return False
         return True
+
+    async def _commit_deposit_purchase(
+        self,
+        *,
+        deposit_id: str,
+        user_id: str,
+        payment_reference: str,
+        completed_at: str,
+    ) -> Tuple[bool, str, Optional[str]]:
+        """Complete the existing pending purchase and credit its tokens once."""
+        purchase = await self.db.sugar_token_purchases.find_one(
+            {"payment_reference": deposit_id}
+        )
+        if not purchase:
+            return False, "Pending sugar-token purchase not found", None
+
+        purchase_id = purchase.get("id")
+        if not purchase_id:
+            return False, "Pending sugar-token purchase has no id", None
+
+        if purchase.get("status") != "completed":
+            result = await self.db.sugar_token_purchases.update_one(
+                {"id": purchase_id, "status": "pending"},
+                {"$set": {
+                    "status": "completed",
+                    "settled_payment_reference": payment_reference,
+                    "completed_at": completed_at,
+                }},
+            )
+            if result.modified_count == 0:
+                purchase = await self.db.sugar_token_purchases.find_one(
+                    {"payment_reference": deposit_id, "status": "completed"}
+                )
+                if not purchase:
+                    return False, "Pending sugar-token purchase was already claimed", None
+
+        user_result = await self.db.users.update_one(
+            {
+                "_id": ObjectId(user_id),
+                "credited_purchase_ids": {"$ne": purchase_id},
+            },
+            {
+                "$inc": {"sugar_tokens": int(purchase.get("sugar_tokens") or 0)},
+                "$addToSet": {"credited_purchase_ids": purchase_id},
+            },
+        )
+        if user_result.modified_count == 0:
+            user = await self.db.users.find_one({"_id": ObjectId(user_id)})
+            if purchase_id not in (user or {}).get("credited_purchase_ids", []):
+                return False, "Unable to credit sugar tokens", None
+        return True, "Sugar-token purchase completed", purchase_id
     
     async def create_sugar_token_purchase(
         self,
@@ -217,15 +268,32 @@ class CurrencyService:
                 "platform_tx_id": None,
                 "injected_at": None
             }
-            
-            # Insert bonus grant record
-            await self.db.bonus_credit_grants.insert_one(grant_doc)
-            
-            # Update user's Game Credit balance
-            await self.db.users.update_one(
-                {"_id": ObjectId(user_id)},
-                {"$inc": {"game_credits": game_credits}}
+
+            existing_grant = None
+            if source_purchase_id:
+                existing_grant = await self.db.bonus_credit_grants.find_one({
+                    "source_purchase_id": source_purchase_id,
+                    "grant_type": grant_type.value,
+                })
+            if existing_grant:
+                grant_doc = existing_grant
+            else:
+                await self.db.bonus_credit_grants.insert_one(grant_doc)
+
+            user_result = await self.db.users.update_one(
+                {
+                    "_id": ObjectId(user_id),
+                    "bonus_grant_ids": {"$ne": grant_doc["id"]},
+                },
+                {
+                    "$inc": {"game_credits": game_credits},
+                    "$addToSet": {"bonus_grant_ids": grant_doc["id"]},
+                },
             )
+            if user_result.modified_count == 0:
+                user = await self.db.users.find_one({"_id": ObjectId(user_id)})
+                if grant_doc["id"] not in (user or {}).get("bonus_grant_ids", []):
+                    return False, "Unable to credit bonus Game Credits", None
             
             logger.info(f"✅ Bonus credits granted: {user_email} received {game_credits} credits ({grant_type.value})")
 
@@ -429,46 +497,36 @@ class CurrencyService:
 
             now = datetime.now(timezone.utc)
 
-            # VERIFYING: on-chain confirmations have been observed for this
-            # deposit. Idempotent — reentrant callers just re-observe.
-            await self._advance_settlement_stage(
-                deposit_id, "VERIFYING",
-                reason=f"confirmations reached: {confirmations} (tx {tx_hash})",
-            )
-
-            # Atomic claim: one caller advances PENDING->SETTLING before crediting
-            # anything. The webhook, the reconciliation loop and a manual admin
-            # override race here; only the single winner proceeds to credit, so
-            # tokens/credits are never double-granted. Reentrant callers that
-            # didn't win the claim short-circuit safely.
-            claimed = await self._advance_settlement_stage(
-                deposit_id, "SETTLING",
-                expected_prior="PENDING", reason="atomic settle-claim acquired",
-            )
-            # Also allow reclaiming a prior crashed attempt (VERIFYING/ledger
-            # stages already recorded) exactly once: guarded on VERIFYING.
-            if not claimed:
+            if deposit.get("settlement_stage") == "RETRYABLE_FAILURE":
                 claimed = await self._advance_settlement_stage(
                     deposit_id, "SETTLING",
-                    expected_prior="VERIFYING", reason="reclaim after prior attempt",
+                    expected_prior="RETRYABLE_FAILURE",
+                    reason="retryable settlement reclaimed",
                 )
+            else:
+                # VERIFYING: on-chain confirmations have been observed.
+                await self._advance_settlement_stage(
+                    deposit_id, "VERIFYING",
+                    reason=f"confirmations reached: {confirmations} (tx {tx_hash})",
+                )
+                claimed = await self._advance_settlement_stage(
+                    deposit_id, "SETTLING",
+                    expected_prior="PENDING", reason="atomic settle-claim acquired",
+                )
+                if not claimed:
+                    claimed = await self._advance_settlement_stage(
+                        deposit_id, "SETTLING",
+                        expected_prior="VERIFYING", reason="reclaim after prior attempt",
+                    )
             if not claimed:
                 # Neither PENDING nor VERIFYING — already mid-settle/completed.
                 return True, "Deposit already being settled"
 
-            # Flip purchase from pending -> completed.
-            await self.db.sugar_token_purchases.update_one(
-                {"payment_reference": deposit_id},
-                {"$set": {
-                    "status": "completed",
-                    "payment_reference": payment_reference or tx_hash,
-                    "completed_at": now.isoformat(),
-                }},
-            )
-
-            # Credit Sugar Tokens + bonus Game Credits (dual-currency model).
-            purchase_success, purchase_msg, purchase_id = await self.create_sugar_token_purchase(
-                user_id, user_email, amount_usd, PurchaseType.BITCOIN, payment_reference or tx_hash
+            purchase_success, purchase_msg, purchase_id = await self._commit_deposit_purchase(
+                deposit_id=deposit_id,
+                user_id=user_id,
+                payment_reference=payment_reference or tx_hash,
+                completed_at=now.isoformat(),
             )
             if not purchase_success:
                 # Record a retryable failure and release the settle-claim so a
@@ -489,7 +547,7 @@ class CurrencyService:
 
             bonus_credits = calculate_bonus_credits(calculate_sugar_tokens(amount_usd))
             try:
-                await self.grant_bonus_credits(
+                bonus_success, bonus_msg, _bonus_id = await self.grant_bonus_credits(
                     user_id, user_email, bonus_credits,
                     BonusGrantType.PURCHASE_BONUS,
                     source_purchase_id=purchase_id,
@@ -502,6 +560,17 @@ class CurrencyService:
                     reason=f"bonus grant failed: {exc}",
                 )
                 return False, f"Bonus grant failed: {exc}"
+            if not bonus_success:
+                logger.critical(
+                    "BTC deposit bonus grant failed deposit=%s purchase=%s: %s",
+                    deposit_id, purchase_id, bonus_msg,
+                )
+                await self._advance_settlement_stage(
+                    deposit_id, "RETRYABLE_FAILURE",
+                    expected_prior="LEDGER_COMMITTED",
+                    reason=f"bonus grant failed: {bonus_msg}",
+                )
+                return False, f"Bonus grant failed: {bonus_msg}"
 
             # Bonus Game Credit grant committed.
             await self._advance_settlement_stage(
@@ -693,32 +762,34 @@ class CurrencyService:
             receipt = deposit.get("receipt") or deposit_id
             now = datetime.now(timezone.utc)
 
-            await self._advance_settlement_stage(
-                deposit_id, "VERIFYING", collection="manual_deposits",
-                reason=f"operator verified receipt: {receipt}",
-            )
-            claimed = await self._advance_settlement_stage(
-                deposit_id, "SETTLING", collection="manual_deposits",
-                expected_prior="PENDING", reason="atomic settle-claim acquired",
-            )
-            if not claimed:
+            if deposit.get("settlement_stage") == "RETRYABLE_FAILURE":
                 claimed = await self._advance_settlement_stage(
                     deposit_id, "SETTLING", collection="manual_deposits",
-                    expected_prior="VERIFYING", reason="reclaim after prior attempt",
+                    expected_prior="RETRYABLE_FAILURE",
+                    reason="retryable settlement reclaimed",
                 )
+            else:
+                await self._advance_settlement_stage(
+                    deposit_id, "VERIFYING", collection="manual_deposits",
+                    reason=f"operator verified receipt: {receipt}",
+                )
+                claimed = await self._advance_settlement_stage(
+                    deposit_id, "SETTLING", collection="manual_deposits",
+                    expected_prior="PENDING", reason="atomic settle-claim acquired",
+                )
+                if not claimed:
+                    claimed = await self._advance_settlement_stage(
+                        deposit_id, "SETTLING", collection="manual_deposits",
+                        expected_prior="VERIFYING", reason="reclaim after prior attempt",
+                    )
             if not claimed:
                 return True, "Deposit already being settled"
 
-            await self.db.sugar_token_purchases.update_one(
-                {"payment_reference": deposit_id},
-                {"$set": {
-                    "status": "completed",
-                    "completed_at": now.isoformat(),
-                }},
-            )
-
-            purchase_success, purchase_msg, purchase_id = await self.create_sugar_token_purchase(
-                user_id, user_email, net_usd, PurchaseType.MANUAL_ADMIN, receipt
+            purchase_success, purchase_msg, purchase_id = await self._commit_deposit_purchase(
+                deposit_id=deposit_id,
+                user_id=user_id,
+                payment_reference=receipt,
+                completed_at=now.isoformat(),
             )
             if not purchase_success:
                 await self._advance_settlement_stage(
@@ -736,7 +807,7 @@ class CurrencyService:
 
             bonus_credits = calculate_bonus_credits(calculate_sugar_tokens(net_usd))
             try:
-                await self.grant_bonus_credits(
+                bonus_success, bonus_msg, _bonus_id = await self.grant_bonus_credits(
                     user_id, user_email, bonus_credits,
                     BonusGrantType.PURCHASE_BONUS,
                     source_purchase_id=purchase_id,
@@ -750,6 +821,17 @@ class CurrencyService:
                     reason=f"bonus grant failed: {exc}",
                 )
                 return False, f"Bonus grant failed: {exc}"
+            if not bonus_success:
+                logger.critical(
+                    "Manual deposit bonus grant failed deposit=%s purchase=%s: %s",
+                    deposit_id, purchase_id, bonus_msg,
+                )
+                await self._advance_settlement_stage(
+                    deposit_id, "RETRYABLE_FAILURE", collection="manual_deposits",
+                    expected_prior="LEDGER_COMMITTED",
+                    reason=f"bonus grant failed: {bonus_msg}",
+                )
+                return False, f"Bonus grant failed: {bonus_msg}"
 
             await self._advance_settlement_stage(
                 deposit_id, "BONUS_COMMITTED", collection="manual_deposits",
