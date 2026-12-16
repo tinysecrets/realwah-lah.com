@@ -20,6 +20,7 @@ SELF_CONTAINED_FILES = {
     "test_money_feed.py",
     "test_concierge.py",
     "test_distributor_admin_dates.py",
+    "test_critical_chain_fixes.py",
 }
 
 
